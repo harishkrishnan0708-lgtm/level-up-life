@@ -37,7 +37,7 @@ import {
   type Rival,
   type WarRecord,
 } from './raids'
-import { chooseOption, markRead } from './story'
+import { chooseOption, chooseOrigin, markRead, type OriginId } from './story'
 import TabBackdrop from './TabBackdrop'
 import Journal from './Journal'
 import { allQuests, isPerfectDay, type QuestPlan } from './questPlan'
@@ -72,6 +72,9 @@ import QuestBoard from './QuestBoard'
 import WeekSummary from './WeekSummary'
 import { isPlayerRival, playerOf, rivalFromKingdom, type KingdomSnapshot } from './pvp'
 import type { Inventory } from './trades'
+import { buildRoom, buyFurniture, furnitureById, placeFurniture, roomById, storeFurniture } from './room'
+import DevPanel from './DevPanel'
+import { DEV_MODE } from './devMode'
 
 type Screen = { kind: 'main' } | { kind: 'heroes' } | { kind: 'create' } | { kind: 'edit'; heroId: string } | { kind: 'plan' } | { kind: 'week' }
 
@@ -378,6 +381,13 @@ function App() {
     }
   }
 
+  function handleChooseOrigin(origin: OriginId) {
+    const current = activeHero(latestRoster.current)
+    if (current) {
+      updateRoster(setHeroProgress(latestRoster.current, current.id, { story: chooseOrigin(current.story, origin) }))
+    }
+  }
+
   function handleChapterRead(chapterId: string) {
     const current = activeHero(latestRoster.current)
     if (current) {
@@ -481,6 +491,44 @@ function App() {
       showToast(item?.equipSlot ? `Equipped: ${item.name}` : `Bought: ${item?.name}`)
     }
     return outcome.result
+  }
+
+  function handleBuyFurniture(furnitureId: string) {
+    const current = activeHero(latestRoster.current)
+    const bought = current ? buyFurniture(current.game, current.home, furnitureId) : null
+    if (!current || !bought) {
+      return
+    }
+    playSound('coin')
+    updateRoster(setHeroProgress(latestRoster.current, current.id, bought))
+    showToast(`Bought: ${furnitureById(furnitureId)?.name}`)
+  }
+
+  function handleBuildRoom(roomId: string) {
+    const current = activeHero(latestRoster.current)
+    const built = current ? buildRoom(current.game, current.home, roomId, levelProgress(current.game.totalXp).level) : null
+    if (!current || !built) {
+      return
+    }
+    playSound('coin')
+    updateRoster(setHeroProgress(latestRoster.current, current.id, built))
+    showToast(`Built: ${roomById(roomId)?.name}`)
+  }
+
+  function handlePlaceFurniture(furnitureId: string, roomId: string, spot: string) {
+    const current = activeHero(latestRoster.current)
+    const home = current ? placeFurniture(current.home, furnitureId, roomId, spot) : null
+    if (current && home) {
+      updateRoster(setHeroProgress(latestRoster.current, current.id, { home }))
+    }
+  }
+
+  function handleStoreFurniture(furnitureId: string) {
+    const current = activeHero(latestRoster.current)
+    if (current) {
+      updateRoster(setHeroProgress(latestRoster.current, current.id, { home: storeFurniture(current.home, furnitureId) }))
+      showToast(`Stored: ${furnitureById(furnitureId)?.name}`)
+    }
   }
 
   function handleCollectFood() {
@@ -596,9 +644,9 @@ function App() {
   }
 
   return (
-    <main className="app with-tabs">
-      {/* The journal is written at home, so it shares the kingdom's valley. */}
-      <TabBackdrop tab={tab === 'journal' ? 'kingdom' : tab} />
+    <main className={`app with-tabs${tab === 'shop' ? ' at-market' : ''}`}>
+      {/* The journal is written at home, so it shares the kingdom's valley. The market is its own scene, filling the screen. */}
+      {tab !== 'shop' && <TabBackdrop tab={tab === 'journal' ? 'kingdom' : tab} />}
       <nav className="top-bar">
         <span className="app-name">MyFantasyHeroJourney</span>
         <button
@@ -631,7 +679,17 @@ function App() {
       )}
       {/* Keyed by hero so switching heroes resets the merchant's conversation. */}
       {tab === 'shop' && <Shop key={hero.id} hero={hero} today={today} onBuy={handleBuy} />}
-      {tab === 'kingdom' && <Kingdom key={hero.id} hero={hero} today={today} onVisitMerchant={() => showTab('shop')} onCollectFood={handleCollectFood} />}
+      {tab === 'kingdom' && <Kingdom
+          key={hero.id}
+          hero={hero}
+          today={today}
+          onVisitMerchant={() => showTab('shop')}
+          onCollectFood={handleCollectFood}
+          onBuyFurniture={handleBuyFurniture}
+          onPlaceFurniture={handlePlaceFurniture}
+          onStoreFurniture={handleStoreFurniture}
+          onBuildRoom={handleBuildRoom}
+        />}
       {tab === 'war' && (
         <War
           key={hero.id}
@@ -649,6 +707,7 @@ function App() {
           onLeaveSiege={handleLeaveSiege}
           onStoryChoice={handleStoryChoice}
           onChapterRead={handleChapterRead}
+          onChooseOrigin={handleChooseOrigin}
         />
       )}
       {tab === 'journal' && <Journal key={hero.id} hero={hero} />}
@@ -659,6 +718,10 @@ function App() {
           onFollow={handleFollow}
           testLuck={TEST_LUCK_AVAILABLE ? { enabled: testLuck, onChange: handleTestLuck } : null}
         />
+      )}
+
+      {DEV_MODE && (
+        <DevPanel game={hero.game} onChange={(game) => updateRoster(setHeroProgress(latestRoster.current, hero.id, { game }))} />
       )}
 
       <nav className="tab-bar" aria-label="Main">

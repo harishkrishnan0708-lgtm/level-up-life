@@ -14,7 +14,7 @@ import {
   type Option,
 } from './hero'
 import { characterLook, newCastState } from './cast'
-import { EXPRESSIONS, FIGURE_HEIGHT, FIGURE_WIDTH, HERO_GRID_SIZE, POSES, paintFigure, paintHero } from './heroPixels'
+import { EXPRESSIONS, FIGURE_HEADROOM, FIGURE_HEIGHT, FIGURE_WIDTH, POSES, paintFigure } from './heroPixels'
 import { BACKDROP_HEIGHT, BACKDROP_WIDTH, paintBackdrop, type BackdropTab } from './backdrops'
 import { paintCrest } from './crestSprites'
 import { paintItem } from './itemSprites'
@@ -24,6 +24,7 @@ import { PETS } from './pets'
 import { PixelGrid } from './pixel'
 import { PRACTICE_RIVAL, RIVALS } from './raids'
 import {
+  HIGH_DETAIL,
   SCENE_HEIGHT,
   SCENE_WIDTH,
   paintBoneDesert,
@@ -38,6 +39,7 @@ import {
   paintVolcanoFortress,
   paintWarCircle,
 } from './storyScenes'
+import { paintStoryFigure, storyPortraitView } from './storyFigures'
 import { SHOP_ITEMS } from './wares'
 
 const OPTIONS: { [Key in keyof Appearance]: readonly Option[] } = {
@@ -54,29 +56,69 @@ const OPTIONS: { [Key in keyof Appearance]: readonly Option[] } = {
 
 const fingerprint = (grid: PixelGrid) => grid.cells.join(',')
 
-describe.each([
-  // From behind the eyes can't be seen, so eye colour is the one option the back view doesn't show.
-  { view: 'front', paint: (look: Appearance) => paintHero(look, 'front'), hidden: [] as string[] },
-  { view: 'back', paint: (look: Appearance) => paintHero(look, 'back'), hidden: ['eyes'] },
-])('the $view view', ({ paint, hidden }) => {
-  const width = HERO_GRID_SIZE
-  const height = HERO_GRID_SIZE
-  const plain = fingerprint(paint(DEFAULT_APPEARANCE))
+/** The hero as the portrait shows them: standing, turned three-quarters, as in the story. */
+const portraitFigure = (look: Appearance, facing: 'left' | 'right' = 'left') => paintStoryFigure(look, 'stand', {}, { expression: 'neutral' }, facing)
 
-  it('is drawn at its full size', () => {
-    const grid = paint(DEFAULT_APPEARANCE)
-    expect([grid.width, grid.height]).toEqual([width, height])
-    expect(grid.cells.filter(Boolean).length).toBeGreaterThan(width * 10)
+/** How many filled pixels a portrait's viewBox takes in, and its size. */
+function framed(grid: PixelGrid, viewBox: string) {
+  const [left, top, width, height] = viewBox.split(' ').map(Number)
+  let filled = 0
+  for (let y = top; y < top + height; y++) {
+    for (let x = left; x < left + width; x++) {
+      filled += grid.pixel(x, y) ? 1 : 0
+    }
+  }
+  return { left, top, width, height, filled }
+}
+
+describe('the hero portrait', () => {
+  const plain = fingerprint(portraitFigure(DEFAULT_APPEARANCE))
+
+  it.each(Object.keys(OPTIONS) as (keyof Appearance)[])('visibly shows every %s option', (slot) => {
+    for (const option of OPTIONS[slot]) {
+      if (option.id !== DEFAULT_APPEARANCE[slot]) {
+        const changed = fingerprint(portraitFigure({ ...DEFAULT_APPEARANCE, [slot]: option.id } as Appearance))
+        expect(changed, `${slot}: ${option.id}`).not.toBe(plain)
+      }
+    }
   })
 
-  it.each((Object.keys(OPTIONS) as (keyof Appearance)[]).filter((slot) => !hidden.includes(slot)))('visibly shows every %s option', (slot) => {
-    for (const option of OPTIONS[slot]) {
-      if (option.id === DEFAULT_APPEARANCE[slot]) {
-        continue
+  it('turned right is the mirror image of turned left', () => {
+    const [left, right] = [portraitFigure(DEFAULT_APPEARANCE), portraitFigure(DEFAULT_APPEARANCE, 'right')]
+    for (let y = 0; y < left.pixelHeight; y++) {
+      for (let x = 0; x < left.pixelWidth; x++) {
+        expect(right.pixel(left.pixelWidth - 1 - x, y)).toBe(left.pixel(x, y))
       }
-      const changed = fingerprint(paint({ ...DEFAULT_APPEARANCE, [slot]: option.id } as Appearance))
-      expect(changed, `${slot}: ${option.id}`).not.toBe(plain)
     }
+  })
+
+  it('frames the face as a square mostly filled with the hero, for every race and hat', () => {
+    for (const race of RACES) {
+      for (const hat of HATS) {
+        const look = { ...DEFAULT_APPEARANCE, race: race.id, hat: hat.id } as Appearance
+        const grid = portraitFigure(look)
+        const view = framed(grid, storyPortraitView(look, grid, 'face', 'left'))
+        expect(view.width, `${race.id} ${hat.id}`).toBe(view.height)
+        expect(view.filled / (view.width * view.height), `${race.id} ${hat.id}`).toBeGreaterThan(0.3)
+      }
+    }
+  })
+
+  it('never cuts off a tall hat', () => {
+    const look = { ...DEFAULT_APPEARANCE, hat: 'pointed' } as Appearance
+    const grid = portraitFigure(look)
+    const view = framed(grid, storyPortraitView(look, grid, 'face', 'left'))
+    for (let x = 0; x < grid.pixelWidth; x++) {
+      for (let y = 0; y < view.top; y++) {
+        expect(grid.pixel(x, y), `hat at ${x},${y}`).toBeNull()
+      }
+    }
+  })
+
+  it('shows the whole hero, head to toe, in the full framing', () => {
+    const grid = portraitFigure(DEFAULT_APPEARANCE)
+    const view = framed(grid, storyPortraitView(DEFAULT_APPEARANCE, grid, 'full', 'left'))
+    expect(view.filled).toBe(grid.cells.filter(Boolean).length)
   })
 })
 
@@ -91,7 +133,7 @@ describe('full-body story figures', () => {
     expect(new Set(fingerprints).size).toBe(POSES.length)
   })
 
-  it('show every appearance option, just as the portrait does', () => {
+  it('show every appearance option', () => {
     const plain = fingerprint(paintFigure(DEFAULT_APPEARANCE, 'stand'))
     for (const slot of Object.keys(OPTIONS) as (keyof Appearance)[]) {
       for (const option of OPTIONS[slot]) {
@@ -107,10 +149,27 @@ describe('full-body story figures', () => {
       paintFigure(DEFAULT_APPEARANCE, 'stand', {}, { expression, blinking, talking })
     const faces = [...EXPRESSIONS.map((expression) => face(expression)), face('neutral', true), face('neutral', false, true)]
     expect(new Set(faces.map(fingerprint)).size).toBe(faces.length)
-    const belowTheChin = (grid: PixelGrid) => grid.cells.slice(22 * FIGURE_WIDTH).join(',')
+    const belowTheChin = (grid: PixelGrid) => grid.cells.slice((FIGURE_HEADROOM + 22) * FIGURE_WIDTH).join(',')
     for (const grid of faces) {
       expect(belowTheChin(grid)).toBe(belowTheChin(faces[0]))
     }
+  })
+
+  it('draw at double detail with finer pixels, not as an enlarged copy, for scenes painted at double detail', () => {
+    const appearance = { ...DEFAULT_APPEARANCE, heldItem: 'none' as const }
+    const fine = paintFigure(appearance, 'stand-relaxed', {}, undefined, 'front', 2)
+    expect([fine.pixelWidth, fine.pixelHeight]).toEqual([FIGURE_WIDTH * 2, FIGURE_HEIGHT * 2])
+    // An enlarged copy would be made of 2×2 blocks of one colour; a finer drawing splits many of them.
+    let splitBlocks = 0
+    for (let y = 0; y < fine.pixelHeight; y += 2) {
+      for (let x = 0; x < fine.pixelWidth; x += 2) {
+        const block = [fine.pixel(x, y), fine.pixel(x + 1, y), fine.pixel(x, y + 1), fine.pixel(x + 1, y + 1)]
+        if (new Set(block).size > 1) {
+          splitBlocks++
+        }
+      }
+    }
+    expect(splitBlocks).toBeGreaterThan(150)
   })
 
   it('give Holt a readable mood even though his moustache hides his mouth', () => {
@@ -165,7 +224,7 @@ it('draws lines with fractional ends instead of looping forever', () => {
 })
 
 describe('tab backdrops', () => {
-  const tabs: BackdropTab[] = ['quests', 'shop', 'kingdom', 'war', 'pets']
+  const tabs: BackdropTab[] = ['quests', 'kingdom', 'war', 'pets']
 
   it('fill the whole screen for every tab at every time of day', () => {
     for (const tab of tabs) {
@@ -208,14 +267,11 @@ describe('the night market', () => {
 
   it('frames the stall with matching houses on both sides', () => {
     const near = paintNearStreet()
-    for (let x = 0; x < 39; x++) {
-      expect(near.get(MARKET_WIDTH - 1 - x, 150), `column ${x}`).toBe(near.get(x, 150))
+    const row = 150 * near.detail
+    for (let x = 0; x < 39 * near.detail; x++) {
+      expect(near.pixel(near.pixelWidth - 1 - x, row), `pixel ${x}`).toBe(near.pixel(x, row))
     }
   })
-})
-
-it('draws the back of the hero differently from the front', () => {
-  expect(fingerprint(paintHero(DEFAULT_APPEARANCE, 'back'))).not.toBe(fingerprint(paintHero(DEFAULT_APPEARANCE, 'front')))
 })
 
 describe('story backgrounds', () => {
@@ -224,9 +280,37 @@ describe('story backgrounds', () => {
   it('fill the whole stage, and every place looks different', () => {
     const scenes = Object.values(painters).map((paint) => paint())
     for (const scene of scenes) {
-      expect([scene.width, scene.height]).toEqual([SCENE_WIDTH, SCENE_HEIGHT])
+      // Some scenes are painted at double resolution for finer detail; all keep the same shape.
+      expect([SCENE_WIDTH, SCENE_WIDTH * HIGH_DETAIL]).toContain(scene.width)
+      expect(scene.height * SCENE_WIDTH).toBe(scene.width * SCENE_HEIGHT)
       expect(scene.cells.every((cell) => cell !== null)).toBe(true)
     }
     expect(new Set(scenes.map(fingerprint)).size).toBe(scenes.length)
+  })
+})
+
+describe('story figures turning and kneeling', () => {
+  const topOfHead = (grid: PixelGrid) => grid.cells.findIndex((cell) => cell !== null) / FIGURE_WIDTH
+  const flipped = (grid: PixelGrid) => {
+    const rows = []
+    for (let y = 0; y < grid.height; y++) {
+      rows.push(grid.cells.slice(y * grid.width, (y + 1) * grid.width).reverse())
+    }
+    return rows.flat().join(',')
+  }
+
+  it('turn to either side as mirror images of each other, and differ from facing front', () => {
+    const left = paintFigure(DEFAULT_APPEARANCE, 'talk', {}, undefined, 'left')
+    const right = paintFigure(DEFAULT_APPEARANCE, 'talk', {}, undefined, 'right')
+    expect(flipped(left)).toBe(right.cells.join(','))
+    expect(fingerprint(right)).not.toBe(fingerprint(paintFigure(DEFAULT_APPEARANCE, 'talk')))
+  })
+
+  it('sink lower when kneeling, in armour or a robe', () => {
+    for (const outfit of ['armor', 'robe'] as const) {
+      const appearance = { ...DEFAULT_APPEARANCE, outfit }
+      const standing = topOfHead(paintFigure(appearance, 'stand'))
+      expect(Math.floor(topOfHead(paintFigure(appearance, 'kneel'))), outfit).toBeGreaterThan(Math.floor(standing) + 2)
+    }
   })
 })

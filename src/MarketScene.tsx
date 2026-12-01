@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import {
   FAR_STREET_LINE,
   HOUSE_WINDOWS,
+  MARKET_DETAIL,
   MARKET_HEIGHT,
   MARKET_PIXEL,
   MARKET_WIDTH,
@@ -41,6 +42,31 @@ const PASSERSBY: readonly (Townsperson & { lane: number; duration: number; delay
 
 const WICK_GLOVE = toRuns(paintWickGlove())
 
+/** Draws a little fine-pixel sprite from rows of letters; dots are empty. */
+function sprite(rows: readonly string[], colors: Record<string, string>): PixelRun[] {
+  const grid = new PixelGrid(rows[0].length, rows.length)
+  rows.forEach((row, y) =>
+    [...row].forEach((letter, x) => {
+      if (colors[letter]) {
+        grid.set(x, y, colors[letter])
+      }
+    }),
+  )
+  return toRuns(grid)
+}
+
+/** One of Wick's eyes: a narrow almond of light, hottest in the middle. */
+const EYE = sprite(['.aaaa.', 'abccba', '.abba.', '..aa..'], { a: '#c8903a', b: '#ffd98a', c: '#fff6d8' })
+
+/** The faint light his eyes cast on the inside of the hood. */
+const EYE_GLOW = sprite(
+  ['...aaaa...', '.aabbbbaa.', 'abbbbbbbba', 'abbbbbbbba', '.aabbbbaa.', '...aaaa...'],
+  { a: '#7a5a30', b: '#ffcf6b' },
+)
+
+/** A moth: pale wings spread either side of a dark body. */
+const MOTH = sprite(['aa..aa', 'abccba', '.acca.', '..cc..'], { a: '#b8ac90', b: '#e8dcc0', c: '#4a3a2a' })
+
 /** Where each moth circles the stall lantern, in pixels from its middle, and how far into its loop it starts. */
 const LANTERN_MOTHS = [
   { dx: -7, dy: -3, delay: 0 },
@@ -53,12 +79,25 @@ const FOG_DENSITY: Record<DayPhase, number> = { night: 1, dawn: 0.6, dusk: 0.5, 
 
 const glowRings = new Map<number, PixelRun[]>()
 
-/** A filled pixel circle of lamplight, painted once per size. */
+/** Ordered dither thresholds, so a glow's edge thins out in a fine checker rather than stopping hard. */
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
+
+/** A pixel circle of lamplight in fine pixels, its outer edge dithered away, painted once per size. */
 function glowRing(radius: number): PixelRun[] {
   let runs = glowRings.get(radius)
   if (!runs) {
-    const ring = new PixelGrid(radius * 2)
-    ring.ellipse(radius, radius, radius, radius, '#ffc46b')
+    const ring = new PixelGrid(radius * 2, radius * 2, MARKET_DETAIL)
+    const size = ring.pixelWidth
+    for (let py = 0; py < size; py++) {
+      for (let px = 0; px < size; px++) {
+        const distance = Math.hypot(px + 0.5 - size / 2, py + 0.5 - size / 2) / (size / 2)
+        // Solid inside, then a band at the rim where fewer and fewer pixels are lit.
+        const fade = (1 - distance) / 0.25
+        if (distance <= 1 && fade > BAYER[(py % 4) * 4 + (px % 4)] / 16) {
+          ring.setPixel(px, py, '#ffc46b')
+        }
+      }
+    }
     runs = toRuns(ring)
     glowRings.set(radius, runs)
   }
@@ -81,10 +120,13 @@ interface PixelsProps {
   className?: string
 }
 
-/** A pixel layer drawn at the scene's pixel size. */
+/** One fine pixel of the market's sprites, in scene units. */
+const FINE_PIXEL = MARKET_PIXEL / MARKET_DETAIL
+
+/** A pixel layer drawn at the scene's fine pixel size. */
 function Pixels({ runs, x = 0, y = 0, className }: PixelsProps) {
   return (
-    <g className={className} transform={`translate(${x} ${y}) scale(${MARKET_PIXEL})`}>
+    <g className={className} transform={`translate(${x} ${y}) scale(${FINE_PIXEL})`}>
       {runs.map((run) => (
         <rect key={`${run.x}-${run.y}`} x={run.x} y={run.y} width={run.width} height={1} fill={run.color} />
       ))}
@@ -106,10 +148,12 @@ function Glow({ cx, cy, radii }: { cx: number; cy: number; radii: readonly numbe
 interface MarketSceneProps {
   /** Brightens the merchant's eyes for a moment, e.g. after a sale. */
   merchantPleased: boolean
+  /** Filling a tall screen, so it crops off the sky rather than the stall and counter. */
+  fillScreen?: boolean
 }
 
 /** The market seen from in front of Wick's stall, in pixel art, at the real time of day. */
-function MarketScene({ merchantPleased }: MarketSceneProps) {
+function MarketScene({ merchantPleased, fillScreen = false }: MarketSceneProps) {
   const hour = useHour()
   const phase = dayPhase(hour)
   const lamplit = isLamplit(phase)
@@ -129,7 +173,7 @@ function MarketScene({ merchantPleased }: MarketSceneProps) {
     <svg
       className="market-scene"
       viewBox={`0 0 ${SCENE_WIDTH} ${SCENE_HEIGHT}`}
-      preserveAspectRatio="xMidYMid slice"
+      preserveAspectRatio={`xMid${fillScreen ? 'YMax' : 'YMid'} slice`}
       shapeRendering="crispEdges"
       aria-hidden="true"
     >
@@ -181,10 +225,9 @@ function MarketScene({ merchantPleased }: MarketSceneProps) {
       <g className={`merchant-eyes${merchantPleased ? ' pleased' : ''}`}>
         {WICK_EYES.map(([x, y]) => (
           <g key={x}>
-            <rect x={(x - 1) * MARKET_PIXEL} y={(y - 1) * MARKET_PIXEL} width={5 * MARKET_PIXEL} height={4 * MARKET_PIXEL} fill="#ffcf6b" opacity="0.22" />
+            <Pixels runs={EYE_GLOW} x={(x - 1) * MARKET_PIXEL} y={(y - 1) * MARKET_PIXEL} className="eye-glow" />
             <g className="merchant-eye">
-              <rect x={x * MARKET_PIXEL} y={y * MARKET_PIXEL} width={3 * MARKET_PIXEL} height={2 * MARKET_PIXEL} fill="#ffd98a" />
-              <rect x={(x + 1) * MARKET_PIXEL} y={y * MARKET_PIXEL} width={MARKET_PIXEL} height={MARKET_PIXEL} fill="#fff1c4" />
+              <Pixels runs={EYE} x={x * MARKET_PIXEL} y={y * MARKET_PIXEL} />
             </g>
           </g>
         ))}
@@ -200,8 +243,7 @@ function MarketScene({ merchantPleased }: MarketSceneProps) {
         LANTERN_MOTHS.map(({ dx, dy, delay }) => (
           <g key={delay} transform={`translate(${(STALL_LANTERN_SPOT[0] + 3 + dx) * MARKET_PIXEL} ${(STALL_LANTERN_SPOT[1] + 4 + dy) * MARKET_PIXEL})`}>
             <g className="moth" style={{ animationDelay: `${delay}s` }}>
-              <rect x={-MARKET_PIXEL} width={3 * MARKET_PIXEL} height={MARKET_PIXEL} fill="#e8dcc0" />
-              <rect y={MARKET_PIXEL} width={MARKET_PIXEL} height={MARKET_PIXEL} fill="#5a4a3a" />
+              <Pixels runs={MOTH} x={-3 * FINE_PIXEL} y={-FINE_PIXEL} />
             </g>
           </g>
         ))}

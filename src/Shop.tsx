@@ -139,6 +139,9 @@ interface ShopProps {
   onBuy: (itemId: string) => PurchaseCheck
 }
 
+/** A hat is best seen close up on the face; clothes and things held in the hand need the whole hero. */
+const gearFraming = (item: ShopItem) => (item.equipSlot === 'hat' ? 'face' : 'full')
+
 function Shop({ hero, today, onBuy }: ShopProps) {
   const [category, setCategory] = useState<ShopCategory>('kingdom')
   const [selected, setSelected] = useState<ShopItem | null>(null)
@@ -227,7 +230,7 @@ function Shop({ hero, today, onBuy }: ShopProps) {
   return (
     <div className="shop">
       <div className="market">
-        <MarketScene merchantPleased={merchantPleased} />
+        <MarketScene merchantPleased={merchantPleased} fillScreen />
         <p className="purse" aria-label={`Your purse: ${hero.game.coins} coins`}>
           <span className="coin-icon" aria-hidden="true" /> {hero.game.coins}
         </p>
@@ -285,7 +288,7 @@ function Shop({ hero, today, onBuy }: ShopProps) {
             <figure className="mirror">
               <Portrait
                 appearance={wearing(hero.appearance, selected)}
-                framing={selected.equipSlot === 'hat' ? 'face' : 'bust'}
+                framing={gearFraming(selected)}
                 className="mirror-portrait"
                 label={`You, trying on the ${selected.name}`}
               />
@@ -334,7 +337,7 @@ function Shop({ hero, today, onBuy }: ShopProps) {
             aria-labelledby="reveal-title"
             onClick={(event) => event.stopPropagation()}
           >
-            <Portrait appearance={hero.appearance} className="reveal-portrait" label={`${hero.name}, wearing the ${revealedGear.name}`} />
+            <Portrait appearance={hero.appearance} framing={gearFraming(revealedGear)} className="reveal-portrait" label={`${hero.name}, wearing the ${revealedGear.name}`} />
             <h2 id="reveal-title">Wear it well</h2>
             <p>
               The {revealedGear.name} is yours, and you’re wearing it now. Change your look any time under <strong>Heroes → Edit</strong>.

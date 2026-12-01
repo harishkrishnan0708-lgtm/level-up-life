@@ -2,7 +2,7 @@ import { SKIES, bands, isLamplit, orb, relightGrid, speckle, sunPosition, type D
 import { PixelGrid, shade, type Ramp } from './pixel'
 
 /** Each tab sits in its own place, painted as a tall pixel landscape that fills a phone screen. */
-export type BackdropTab = 'quests' | 'shop' | 'kingdom' | 'war' | 'pets'
+export type BackdropTab = 'quests' | 'kingdom' | 'war' | 'pets'
 
 export const BACKDROP_WIDTH = 120
 export const BACKDROP_HEIGHT = 260
@@ -351,39 +351,6 @@ function pets(grid: PixelGrid, lights: Lights): void {
   }
 }
 
-// ── Merchant: the cobbled street below Wick's stall ─────────────────────────
-
-function shop(grid: PixelGrid): void {
-  // Cobbles of uneven size, each its own shade, with clipped corners, worn tops, and moss in the gaps
-  const tones = [-0.16, -0.08, 0, 0.06, 0.12]
-  let top = 0
-  for (let row = 0; top < BACKDROP_HEIGHT; row++) {
-    const height = 7 + ((row * 5) % 3)
-    let left = -((row * 7) % 11)
-    for (let stone = 0; left < BACKDROP_WIDTH; stone++) {
-      const width = 10 + ((stone * 3 + row * 5) % 5)
-      const base = shade('#2c2622', tones[(stone * 7 + row * 11) % tones.length])
-      const [x0, y0, x1, y1] = [left + 1, top + 1, left + width - 1, top + height - 1]
-      grid.rect(x0, y0, x1, y1, (x, y) => {
-        const corner = (x === x0 || x === x1) && (y === y0 || y === y1)
-        return corner ? null : y === y0 ? shade(base, 0.14) : y === y1 ? shade(base, -0.12) : base
-      })
-      left += width
-    }
-    top += height
-  }
-  grid.rect(0, 0, BACKDROP_WIDTH - 1, BACKDROP_HEIGHT - 1, (x, y) => (grid.get(x, y) ? null : speckle(x, y, 3) ? '#22341e' : '#120e0b'))
-  // Weeds pushing up between the stones, a puddle, and a dropped leaflet
-  for (const [x, y] of [[8, 40], [96, 66], [30, 120], [104, 180], [52, 230], [14, 250]] as const) {
-    grid.line(x, y, x - 1, y - 3, '#3a5a2e')
-    grid.line(x, y, x + 2, y - 2, '#2e4a26')
-  }
-  grid.ellipse(84, 150, 14, 4, '#1e2a36')
-  grid.rect(78, 149, 86, 149, '#4a5a6a')
-  grid.polygon([[22, 200], [30, 197], [32, 203], [24, 206]], '#8a7a62')
-  grid.line(24, 201, 29, 199, '#5a4a3a')
-}
-
 /** Paints a tab's backdrop for the time of day. Lit windows, fires, and glowing mushrooms keep their own light. */
 export function paintBackdrop(tab: BackdropTab, phase: DayPhase, hour: number): PixelGrid {
   const grid = new PixelGrid(BACKDROP_WIDTH, BACKDROP_HEIGHT)
@@ -394,10 +361,8 @@ export function paintBackdrop(tab: BackdropTab, phase: DayPhase, hour: number): 
     kingdom(grid, lights)
   } else if (tab === 'war') {
     war(grid, lights)
-  } else if (tab === 'pets') {
-    pets(grid, lights)
   } else {
-    shop(grid)
+    pets(grid, lights)
   }
   relightGrid(grid, phase)
   if (isLamplit(phase)) {
@@ -416,8 +381,6 @@ export function paintBackdrop(tab: BackdropTab, phase: DayPhase, hour: number): 
     grid.rect(x - 1, y, x + 1, y, color)
     grid.set(x, y - 1, shade(color, 0.4))
   }
-  if (tab !== 'shop') {
-    sky(grid, phase, hour)
-  }
+  sky(grid, phase, hour)
   return grid
 }

@@ -47,14 +47,19 @@ describe('the journal', () => {
     expect(morwen.feeling).toMatch(/something unspoken between you/)
   })
 
-  it('never ties the Moth to Wick, in any chapter', () => {
+  it('never ties the Moth to Wick in any chapter before the reveal', () => {
     let story = newStoryState()
-    for (const chapter of CHAPTERS) {
+    for (const chapter of CHAPTERS.slice(0, CHAPTERS.findIndex(({ id }) => id === 'the-moths-name'))) {
       story = markRead(story, chapter.id)
     }
     const clues = mothClues(story, ['old-fort', 'mordrake', 'witch', 'gorrak'].reduce(markBeaten, newWarRecord()))
     for (const clue of clues) {
       expect(clue).not.toMatch(/wick|lantern merchant|market/i)
     }
+  })
+
+  it('names Wick as the Moth once the reveal has been read', () => {
+    const story = markRead(newStoryState(), 'the-moths-name')
+    expect(mothClues(story, newWarRecord()).join(' ')).toMatch(/Is Wick/)
   })
 })

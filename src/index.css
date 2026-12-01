@@ -1,4 +1,6 @@
 :root {
+  /* The fixed tab bar's height, for screens that fill the space above it. */
+  --tab-bar-height: calc(env(safe-area-inset-bottom) + 68px);
   --bg: #0c0908;
   --surface: #17110f;
   --surface-raised: #211815;

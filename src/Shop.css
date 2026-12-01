@@ -1,14 +1,24 @@
 /* The market fills the width of the screen, edge to edge. */
+/* The market fills the whole screen above the tab bar: the scene takes whatever room the shelf and dialogue leave. */
 .shop {
-  margin: 0 -16px;
+  position: fixed;
+  inset: 0 0 var(--tab-bar-height) 0;
+  display: flex;
+  flex-direction: column;
+  background: #140e0a;
+}
+
+/* The title bar sits over the top of the scene. */
+.at-market .top-bar {
+  position: relative;
+  z-index: 1;
 }
 
 .market {
   position: relative;
+  flex: 1;
+  min-height: 0;
   overflow: hidden;
-  height: min(42vh, 360px);
-  min-height: 260px;
-  background: #0d0b1a;
 }
 
 .market-scene {
@@ -19,7 +29,7 @@
 
 .purse {
   position: absolute;
-  top: 10px;
+  top: calc(env(safe-area-inset-top) + 68px);
   left: 12px;
   display: flex;
   align-items: center;
@@ -180,6 +190,10 @@
   }
 }
 
+.eye-glow {
+  opacity: 0.22;
+}
+
 .merchant-eyes {
   transition: filter 0.3s;
 }
@@ -302,7 +316,9 @@
 /* Dialogue box, in the style of an RPG conversation */
 
 .dialogue {
-  margin: 10px 16px 0;
+  width: min(528px, calc(100% - 32px));
+  box-sizing: border-box;
+  margin: 10px auto;
   padding: 12px 14px 14px;
   border-radius: 0;
   border: 2px solid #6a5238;

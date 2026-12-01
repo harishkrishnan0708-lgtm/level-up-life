@@ -9,8 +9,8 @@ const IMAGE_SCALE = 4
  */
 function toImage(grid: PixelGrid): string {
   const canvas = document.createElement('canvas')
-  canvas.width = grid.width * IMAGE_SCALE
-  canvas.height = grid.height * IMAGE_SCALE
+  canvas.width = grid.pixelWidth * IMAGE_SCALE
+  canvas.height = grid.pixelHeight * IMAGE_SCALE
   const context = canvas.getContext('2d')
   if (!context) {
     return ''

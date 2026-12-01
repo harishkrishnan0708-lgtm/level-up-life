@@ -1,3 +1,4 @@
+import { DEV_MODE } from './devMode'
 import { levelProgress, xpNeededForLevel, type GameState } from './game'
 import { isPerfectDay, newQuestPlan, type QuestPlan } from './questPlan'
 import { petById, type PetRarity, type PetState } from './pets'
@@ -121,6 +122,106 @@ export const RIVALS: readonly Rival[] = [
     openingMoves: ['raid-supplies', 'spotted'],
     appearsAfter: 'red-steppe',
   },
+  {
+    id: 'black-mint',
+    name: 'The Black Mint',
+    title: 'Forge inside the burning mountain',
+    loot: 60,
+    reputation: 'A fortress in a volcano, ringed by a river of fire. Thick walls, a stubborn garrison, and a hidden vault no one is meant to find.',
+    garrison: 105,
+    gate: 68,
+    walls: 70,
+    towers: 55,
+    morale: 80,
+    supplies: 18,
+    reliefDay: 12,
+    sallyChance: 0.3,
+    trapChance: 0.35,
+    informantCost: 25,
+    orderTier: 3,
+    openingMoves: ['ill-omens', 'raid-supplies'],
+    appearsAfter: 'salt-road',
+  },
+  {
+    id: 'ashen-caravan',
+    name: 'The Ashen Caravan',
+    title: 'Raiders of the bone road',
+    loot: 65,
+    reputation: 'A fortress inside the skull of a fallen god, guarding the only road across the desert. Wagons come and go at night, and never stop to trade.',
+    garrison: 105,
+    gate: 66,
+    walls: 66,
+    towers: 55,
+    morale: 78,
+    supplies: 18,
+    reliefDay: 12,
+    sallyChance: 0.35,
+    trapChance: 0.3,
+    informantCost: 25,
+    orderTier: 3,
+    openingMoves: ['spotted', 'raid-supplies'],
+    appearsAfter: 'moths-at-dusk',
+  },  {
+    id: 'lamplighters',
+    name: 'The Lamplighters',
+    title: 'Keepers of the Undercroft',
+    loot: 75,
+    reputation: 'A gang that tends the lamps in the old tunnels under the town. Nobody remembers hiring them, and their lamps never go out.',
+    garrison: 110,
+    gate: 70,
+    walls: 68,
+    towers: 50,
+    morale: 80,
+    supplies: 20,
+    reliefDay: 12,
+    sallyChance: 0.3,
+    trapChance: 0.38,
+    informantCost: 28,
+    orderTier: 3,
+    openingMoves: ['shore-gate', 'ill-omens'],
+    appearsAfter: 'the-open-gate',
+  },  {
+    id: 'counting-house',
+    name: 'The Counting House',
+    title: 'Clerks of the hidden ledger',
+    loot: 80,
+    reputation: 'A grand old counting house in the middle of town, full of clerks who copy letters day and night. Its guards are paid better than any lord’s.',
+    garrison: 110,
+    gate: 70,
+    walls: 68,
+    towers: 48,
+    morale: 76,
+    supplies: 18,
+    reliefDay: 13,
+    sallyChance: 0.25,
+    trapChance: 0.36,
+    informantCost: 30,
+    orderTier: 3,
+    openingMoves: ['spotted', 'shore-gate'],
+    appearsAfter: 'under-the-town',
+  },  {
+    id: 'lantern-citadel',
+    name: 'The Lantern Citadel',
+    title: 'A fortress of a thousand lights',
+    loot: 120,
+    reputation: 'A black fortress on a crag nobody climbs, every window lit, rivers of fire running down the rock. It has never been taken. Nobody has ever tried.',
+    garrison: 120,
+    gate: 72,
+    walls: 70,
+    towers: 55,
+    morale: 84,
+    supplies: 16,
+    reliefDay: 14,
+    sallyChance: 0.3,
+    trapChance: 0.4,
+    informantCost: 34,
+    orderTier: 3,
+    openingMoves: ['spotted', 'ill-omens'],
+    appearsAfter: 'the-last-night',
+  },
+
+
+
 ]
 
 /** The tutorial target: a crumbling fort held by a few deserters, with no allies coming to help. */
@@ -245,7 +346,7 @@ export type RaidReadiness = 'ready' | 'quests-unfinished' | 'already-raided'
 
 /** Raiding is the reward for a perfect day, once per day. Test luck lifts both limits on the development server. */
 export function raidReadiness(game: GameState, war: WarRecord, today: string, testLuck = false, plan: QuestPlan = newQuestPlan()): RaidReadiness {
-  if (testLuck) {
+  if (testLuck || DEV_MODE) {
     return 'ready'
   }
   if (war.lastRaidDay === today) {

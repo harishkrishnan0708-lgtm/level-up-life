@@ -101,7 +101,73 @@ function saltRoad(grid: PixelGrid): void {
   grid.rect(12, 6, 12, 9, GOLD.dark)
 }
 
+/** The Ashen Caravan: a bleached skull over a wagon wheel, on desert sand. */
+function ashenCaravan(grid: PixelGrid): void {
+  shield(grid, { light: '#e8b86a', base: '#c8924e', dark: '#8a5a2e' })
+  grid.ellipse(12, 15, 5, 5, WOOD)
+  grid.ellipse(12, 15, 3, 3, '#c8924e')
+  for (const [x, y] of [[12, 10], [12, 20], [7, 15], [17, 15]] as const) {
+    grid.line(12, 15, x, y, WOOD)
+  }
+  grid.ellipse(12, 8, 4, 3.5, litFromLeft(BONE, 12, 4))
+  grid.rect(10, 11, 14, 12, BONE.base)
+  grid.rect(10, 8, 11, 9, '#2a1a10')
+  grid.rect(13, 8, 14, 9, '#2a1a10')
+}
+
+/** The Lantern Citadel: a great lantern on a black crag, its light streaming out. */
+function lanternCitadel(grid: PixelGrid): void {
+  shield(grid, { light: '#2a2236', base: '#1a1424', dark: '#0e0a14' })
+  grid.polygon([[5, 21], [12, 15], [19, 21]], '#3a3444')
+  grid.rect(8, 7, 16, 15, '#2a2420')
+  grid.rect(9, 8, 15, 14, GOLD.light)
+  grid.rect(11, 9, 13, 13, '#fff4d0')
+  grid.rect(7, 6, 17, 6, GOLD.dark)
+  grid.rect(11, 4, 13, 5, GOLD.dark)
+  for (const [x, y] of [[4, 8], [20, 8], [4, 13], [20, 13]] as const) {
+    grid.set(x, y, GOLD.light)
+  }
+}
+
+/** The Counting House: a quill across an open ledger, on deep green. */
+function countingHouse(grid: PixelGrid): void {
+  shield(grid, { light: '#3a6a52', base: '#24503c', dark: '#143426' })
+  grid.rect(6, 12, 11, 19, BONE.light)
+  grid.rect(13, 12, 18, 19, BONE.base)
+  grid.rect(12, 12, 12, 19, BONE.dark)
+  for (const y of [14, 16, 18]) {
+    grid.rect(7, y, 10, y, '#6a5a48')
+    grid.rect(14, y, 17, y, '#6a5a48')
+  }
+  grid.line(9, 18, 18, 6, '#f4f0e8')
+  grid.line(10, 18, 19, 6, '#c8c0b0')
+}
+
+/** The Lamplighters: a lit oil lamp on soot-black, its flame never out. */
+function lamplighters(grid: PixelGrid): void {
+  shield(grid, { light: '#4a4048', base: '#2a2228', dark: '#141014' })
+  grid.polygon([[7, 17], [17, 17], [15, 20], [9, 20]], litFromLeft(GOLD, 12, 5))
+  grid.rect(11, 15, 13, 16, GOLD.dark)
+  grid.polygon([[10, 15], [12, 7], [14, 15]], EMBER)
+  grid.polygon([[11, 15], [12, 10], [13, 15]], FLAME_CORE)
+}
+
+/** The Black Mint: a gold coin over a flame, on black stone. */
+function blackMint(grid: PixelGrid): void {
+  shield(grid, { light: '#4a4452', base: '#2a2632', dark: '#16141c' })
+  grid.polygon([[8, 20], [10, 13], [12, 16], [14, 11], [16, 20]], EMBER)
+  grid.polygon([[10, 20], [12, 15], [14, 20]], FLAME_CORE)
+  grid.ellipse(12, 8, 4.2, 4.2, litFromLeft(GOLD, 12, 4.2))
+  grid.rect(11, 6, 13, 6, GOLD.dark)
+  grid.rect(12, 7, 12, 10, GOLD.dark)
+}
+
 const PAINTERS: Record<string, (grid: PixelGrid) => void> = {
+  'black-mint': blackMint,
+  'ashen-caravan': ashenCaravan,
+  lamplighters,
+  'counting-house': countingHouse,
+  'lantern-citadel': lanternCitadel,
   mordrake,
   witch,
   gorrak,

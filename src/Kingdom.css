@@ -99,3 +99,27 @@
   border: 2px solid var(--ember);
   background: var(--surface);
 }
+
+/* Switching between the kingdom map and the hero's room */
+
+.view-switch {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.view-choice {
+  flex: 1;
+  min-height: 44px;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.view-choice.chosen {
+  border-color: var(--ember);
+  background: var(--surface-raised);
+  color: var(--ember);
+}

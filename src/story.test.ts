@@ -4,10 +4,28 @@ import { newGame } from './game'
 import { EMPTY_ROSTER, activeHero, addHero, loadRoster, newHeroDraft, saveRoster, setHeroProgress } from './hero'
 import { markBeaten, newWarRecord, rivalsInPlay } from './raids'
 import { sanitizeWarRecord } from './siege'
-import { CHAPTERS, castState, chapterScript, chapterStatus, chooseOption, markRead, newStoryState, stagingAt, storyScores, unlockHint } from './story'
+import {
+  CHAPTERS,
+  ORIGINS,
+  castState,
+  chapterLabel,
+  chapterScript,
+  chapterStatus,
+  chaptersFor,
+  chooseOption,
+  chooseOrigin,
+  markRead,
+  newStoryState,
+  originPhrase,
+  playMoments,
+  sanitizeStoryState,
+  stagingAt,
+  storyScores,
+  unlockHint,
+} from './story'
 
 const TODAY = '2026-10-20'
-const [firstChapter] = CHAPTERS
+const firstChapter = CHAPTERS.find(({ id }) => id === 'lantern-man')!
 
 function memoryStore() {
   const data = new Map<string, string>()
@@ -293,5 +311,259 @@ describe('Chapter 5, The Salt Road', () => {
 
   it('never names Wick as the Moth', () => {
     expect(road.mothClues!.join(' ')).not.toMatch(/wick|lantern|market/i)
+  })
+})
+
+describe('Chapter 6, The Secret Mint', () => {
+  const mint = CHAPTERS.find(({ id }) => id === 'black-mint')!
+  const withMordrake = (mordrake: 'ally' | 'free' | 'dead') => {
+    const fresh = newCastState()
+    return { ...fresh, mordrake: { ...fresh.mordrake, standing: mordrake }, brannoc: { ...fresh.brannoc, standing: 'ally' as const } }
+  }
+
+  it('comes after Chapter 5, against a rival that appears once Chapter 5 is read', () => {
+    expect(CHAPTERS[CHAPTERS.indexOf(mint) - 1].id).toBe('salt-road')
+    expect(rivalsInPlay(['red-steppe']).map(({ id }) => id)).not.toContain('black-mint')
+    expect(rivalsInPlay(['red-steppe', 'salt-road']).map(({ id }) => id)).toContain('black-mint')
+  })
+
+  it('brings Mordrake back the way Chapter 2 left him, with the gate letter on every path', () => {
+    for (const mordrake of ['ally', 'free', 'dead'] as const) {
+      for (const option of mint.choice!.options) {
+        const { lines } = chapterScript(mint, option.id, withMordrake(mordrake))
+        const text = lines.map((line) => line.text).join(' ')
+        expect(text, mordrake).toContain('Their gate is already mine')
+        expect(text).toContain('The Counter')
+        expect(text).toContain('Two hundred and seventy-one')
+        lines.forEach((line, index) => {
+          if (line.speaker !== 'narrator' && line.speaker !== 'wick') {
+            expect(stagingAt(lines, index).cast, `${mordrake}/${option.id} line ${index}`).toContain(line.speaker)
+          }
+          expect(stagingAt(lines, index).cast.length).toBeLessThanOrEqual(4)
+        })
+        expect(lines.some((line) => line.speaker === 'mordrake')).toBe(mordrake !== 'dead')
+      }
+    }
+  })
+
+  it('pays off Chapter 5’s foreshadowing: fire, water, and men who don’t talk', () => {
+    expect(mint.opening.map(({ text }) => text).join(' ')).toContain('Fire. Water. And men who don’t talk')
+  })
+})
+
+describe('Interlude: Moths at Dusk', () => {
+  const dusk = CHAPTERS.find(({ id }) => id === 'moths-at-dusk')!
+  const lines = (romance: number, option: string) => {
+    const fresh = newCastState()
+    const cast = { ...fresh, morwen: { ...fresh.morwen, standing: 'ally' as const, romance } }
+    return chapterScript(dusk, option, cast).lines.map(({ text }) => text).join(' ')
+  }
+
+  it('follows Chapter 6 in the elven forest, opened by a 14-day streak', () => {
+    expect(CHAPTERS[CHAPTERS.indexOf(dusk) - 1].id).toBe('black-mint')
+    expect(dusk.streakNeeded).toBe(14)
+    expect(dusk.opening[0].scene).toBe('elven-forest')
+  })
+
+  it('asks Holt’s question on every path, and remembers the answer', () => {
+    for (const option of dusk.choice!.options) {
+      expect(lines(0, option.id)).toContain('What would you do, Captain?')
+      expect(lines(0, option.id)).toContain('Two hundred and eighty-six')
+      const story = chooseOption(newStoryState(), dusk.id, option.id)
+      expect(story.choices[dusk.id]).toBe(option.id)
+    }
+  })
+
+  it('moves the romance on only if it has already begun, and calls back to the first burned letter', () => {
+    expect(lines(2, 'friends')).toContain('forgets to let go')
+    expect(lines(1, 'friends')).not.toContain('forgets to let go')
+    expect(lines(0, 'friends')).toContain('the way he did on the night after the Old Watch Fort')
+  })
+})
+
+describe('Chapter 7, The Long Count', () => {
+  const count = CHAPTERS.find(({ id }) => id === 'the-long-count')!
+
+  it('comes after Moths at Dusk, against a rival that appears once the interlude is read', () => {
+    expect(CHAPTERS[CHAPTERS.indexOf(count) - 1].id).toBe('moths-at-dusk')
+    expect(count.opening[0].scene).toBe('bone-desert')
+    expect(rivalsInPlay(['red-steppe', 'salt-road']).map(({ id }) => id)).not.toContain('ashen-caravan')
+    expect(rivalsInPlay(['red-steppe', 'salt-road', 'moths-at-dusk']).map(({ id }) => id)).toContain('ashen-caravan')
+  })
+
+  it('reaches three hundred days and asks for the north gate on every path, setting up Chapter 8', () => {
+    for (const option of count.choice!.options) {
+      const text = chapterScript(count, option.id).lines.map(({ text: line }) => line).join(' ')
+      expect(text).toContain('Two hundred and ninety-nine')
+      expect(text).toContain('let me take the north gate myself')
+      expect(text).toContain('lamp wicks')
+    }
+  })
+})
+
+describe('the Prologue', () => {
+  const prologue = CHAPTERS.filter(({ act }) => act === 0)
+
+  it('has a childhood chapter, drawn as a child, for every origin', () => {
+    for (const origin of ORIGINS) {
+      const childhood = prologue.filter((chapter) => chapter.origin === origin.id)
+      expect(childhood, origin.id).toHaveLength(1)
+      expect(childhood[0].heroAge).toBe('child')
+      expect(chapterLabel(childhood[0])).toBe('Prologue 1')
+    }
+  })
+
+  it('shows only the hero’s own origin, once one is chosen, and that choice is final', () => {
+    expect(chaptersFor(newStoryState()).some(({ act }) => act === 0)).toBe(false)
+    const thief = chooseOrigin(newStoryState(), 'thief')
+    expect(chaptersFor(thief).filter(({ act }) => act === 0).map(({ id }) => id)).toEqual(['quick-hands'])
+    expect(chooseOrigin(thief, 'noble').origin).toBe('thief')
+    expect(sanitizeStoryState(JSON.parse(JSON.stringify(thief))).origin).toBe('thief')
+    expect(sanitizeStoryState({ choices: {}, read: [], origin: 'dragon' }).origin).toBeNull()
+    expect(originPhrase(ORIGINS.find(({ id }) => id === 'thief')!)).toBe('an orphan street thief')
+    expect(originPhrase(ORIGINS.find(({ id }) => id === 'prodigy')!)).toBe('a poor magic prodigy')
+  })
+
+  it('opens the childhood chapter right away, and never holds back Chapter 1 for heroes who skipped it', () => {
+    const noble = chooseOrigin(newStoryState(), 'noble')
+    const childhood = prologue.find(({ origin }) => origin === 'noble')!
+    expect(chapterStatus(childhood, newWarRecord(), noble)).toBe('new')
+    const fortTaken = markBeaten(newWarRecord(), 'old-fort')
+    expect(chapterStatus(firstChapter, fortTaken, noble)).toBe('new')
+    expect(chapterStatus(firstChapter, fortTaken, newStoryState())).toBe('new')
+  })
+
+  it('stages every speaker on every path through each childhood', () => {
+    for (const chapter of prologue) {
+      for (const option of chapter.choice!.options) {
+        const { lines } = chapterScript(chapter, option.id)
+        lines.forEach((line, index) => {
+          if (line.speaker !== 'narrator' && line.speaker !== 'wick') {
+            expect(stagingAt(lines, index).cast, `${chapter.id}/${option.id} line ${index}`).toContain(line.speaker)
+          }
+        })
+      }
+    }
+  })
+})
+
+describe('Chapter 8, The Open Gate', () => {
+  const openGate = CHAPTERS.find(({ id }) => id === 'the-open-gate')!
+  const afterInterlude = (answer: string) => castState(markRead(chooseOption(newStoryState(), 'moths-at-dusk', answer), 'moths-at-dusk'))
+  const confession = (answer: string) =>
+    chapterScript(openGate, undefined, afterInterlude(answer))
+      .lines.filter((line) => line.speaker === 'holt' && line.text.startsWith('I asked you once'))
+      .map((line) => line.text)
+
+  it('has Holt quote back the answer you gave him in Moths at Dusk, and only that one', () => {
+    expect(confession('anything')).toEqual([expect.stringContaining('You said anything')])
+    expect(confession('the-law')).toEqual([expect.stringContaining('only what the law allows')])
+    expect(confession('friends')).toEqual([expect.stringContaining('tell your friends')])
+  })
+
+  it('leaves Holt where your choice puts him', () => {
+    const after = (choice: string) => castState(markRead(chooseOption(newStoryState(), openGate.id, choice), openGate.id)).holt.standing
+    expect(after('forgive')).toBe('ally')
+    expect(after('double')).toBe('ally')
+    expect(after('send-away')).toBe('free')
+    expect(after('chains')).toBe('prisoner')
+  })
+})
+
+describe('moments in a scene, like a visual novel', () => {
+  const fair = CHAPTERS.find(({ id }) => id === 'harvest-fair')!
+  const morwenDate = fair.choice!.options.find(({ id }) => id === 'morwen')!
+
+  it('stops at each moment until the hero answers, then plays the reply', () => {
+    const waiting = playMoments(morwenDate.replies, {})
+    expect(waiting.waitingAt).toBe(waiting.lines.length - 1)
+    expect(waiting.lines.at(-1)?.ask?.id).toBe('morwen-where')
+    const answered = playMoments(morwenDate.replies, { 'morwen-where': 'fortune' })
+    expect(answered.lines.map((line) => line.text)).toContain('A rival! Oh, I like you. Lead on.')
+    expect(answered.lines.at(-1)?.ask?.id).toBe('morwen-moths')
+  })
+
+  it('ends the date differently depending on how warmly it went', () => {
+    const ending = (where: string, moths: string, dance: string) =>
+      playMoments(morwenDate.replies, { 'morwen-where': where, 'morwen-moths': moths, 'morwen-dance': dance }).lines.at(-1)?.text
+    expect(ending('fortune', 'brave', 'teach')).toContain('kisses you')
+    expect(ending('food', 'little', 'watch')).toContain('Walk me back')
+    expect(ending('follow', 'not-tonight', 'soldiers')).toContain('check on my moths')
+  })
+
+  it('offers a date with Tamsin always, and with Morwen or Brannoc only if they ride with you', () => {
+    const offered = (cast: CastState) => fair.choice!.options.filter((option) => !option.when || meets(option.when, cast)).map(({ id }) => id)
+    // Tamsin, the army's healer, is always there; the others only if they joined you.
+    expect(offered(newCastState())).toEqual(['tamsin'])
+    expect(offered({ ...newCastState(), brannoc: { ...newCastState().brannoc, standing: 'ally' } })).toEqual(['brannoc', 'tamsin'])
+  })
+})
+
+describe('Chapter 9, Under the Town', () => {
+  const underTown = CHAPTERS.find(({ id }) => id === 'under-the-town')!
+  const afterGate = (choice: string) => castState(markRead(chooseOption(newStoryState(), 'the-open-gate', choice), 'the-open-gate'))
+  const holtSays = (choice: string) => chapterScript(underTown, undefined, afterGate(choice)).lines.filter((line) => line.speaker === 'holt').map((line) => line.text)
+
+  it('plays the rescue differently for each thing you did with Holt at the gate', () => {
+    expect(holtSays('forgive').join(' ')).toContain('I know the way')
+    expect(holtSays('double').join(' ')).toContain('They still think I’m his')
+    expect(holtSays('send-away').join(' ')).toContain('I said I’d stay gone')
+    expect(holtSays('chains')).toEqual([])
+  })
+
+  it('waits for the Lamplighters, who only take the field after Chapter 8', () => {
+    expect(underTown.unlockedBy).toBe('lamplighters')
+    expect(rivalsInPlay(['red-steppe', 'salt-road', 'moths-at-dusk']).map(({ id }) => id)).not.toContain('lamplighters')
+    expect(rivalsInPlay(['the-open-gate']).map(({ id }) => id)).toContain('lamplighters')
+  })
+})
+
+describe('Chapter 10, The Moth’s Name', () => {
+  const reveal = CHAPTERS.find(({ id }) => id === 'the-moths-name')!
+  const textAfter = (story: ReturnType<typeof newStoryState>) => chapterScript(reveal, undefined, castState(story)).lines.map((line) => line.text).join(' ')
+  const afterReading = (chapterId: string, choice?: string) =>
+    markRead(choice ? chooseOption(newStoryState(), chapterId, choice) : newStoryState(), chapterId)
+
+  it('calls back the clue from the hero’s own childhood, whichever origin they chose', () => {
+    expect(textAfter(afterReading('house-varn', 'honour'))).toContain('fine gloves')
+    expect(textAfter(afterReading('quick-hands', 'run'))).toContain('little sparrow')
+    expect(textAfter(afterReading('too-much-light', 'hide'))).toContain('a lantern lifted in a window')
+    expect(textAfter(afterReading('bone-road-born', 'answer'))).toContain('Afraid of a light')
+  })
+
+  it('catches him the way the hero chose under the town', () => {
+    expect(textAfter(afterReading('under-the-town', 'watch'))).toContain('like paper burning. And he went back up')
+    expect(textAfter(afterReading('under-the-town', 'burn'))).toContain('right under one stall')
+  })
+})
+
+describe('The Last Night', () => {
+  const lastNight = CHAPTERS.find(({ id }) => id === 'the-last-night')!
+
+  it('saves the last moment for whoever you took to the Harvest Fair', () => {
+    const afterFair = (partner: string) => castState(markRead(chooseOption(newStoryState(), 'harvest-fair', partner), 'harvest-fair'))
+    const offered = (cast: CastState) => lastNight.choice!.options.filter((option) => !option.when || meets(option.when, cast)).map(({ id }) => id)
+    expect(offered(afterFair('tamsin'))).toEqual(['tamsin-love', 'tamsin-duck', 'tamsin-stay', 'alone'])
+    expect(offered(afterFair('morwen'))).toEqual(['morwen-love', 'morwen-flowers', 'morwen-safe', 'alone'])
+  })
+})
+
+describe('Chapter 11, The Lantern Citadel', () => {
+  const citadel = CHAPTERS.find(({ id }) => id === 'the-lantern-citadel')!
+  const lines = (story: ReturnType<typeof newStoryState>) => chapterScript(citadel, undefined, castState(story)).lines.map((line) => line.text).join(' ')
+
+  it('takes whoever the hero brought to the Harvest Fair', () => {
+    const afterFair = (partner: string) => markRead(chooseOption(newStoryState(), 'harvest-fair', partner), 'harvest-fair')
+    expect(lines(afterFair('brannoc'))).toContain('Brannoc is gone')
+    expect(lines(afterFair('brannoc'))).not.toContain('Tamsin is gone')
+    expect(lines(afterFair('tamsin'))).toContain('Tamsin is gone')
+  })
+
+  it('gets the hero through the gate the way Holt’s story went', () => {
+    const afterGate = (choice: string) => markRead(chooseOption(newStoryState(), 'the-open-gate', choice), 'the-open-gate')
+    expect(lines(afterGate('forgive'))).toContain('I owe you one gate')
+    expect(lines(afterGate('double'))).toContain('the last thing Holt ever counted for the Moth was a lie')
+    expect(lines(afterGate('send-away'))).toContain('a rope drops from the wall')
+    expect(lines(afterGate('chains'))).toContain('the hard way')
   })
 })

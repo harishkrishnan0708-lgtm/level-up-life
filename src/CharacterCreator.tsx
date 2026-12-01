@@ -127,12 +127,12 @@ function CharacterCreator({ initialDraft, mode, onSave, onCancel, ownedGear }: C
       <header className="creator-preview">
         <div className="creator-portraits">
           <figure>
-            <Portrait appearance={draft.appearance} className="creator-portrait" label="Your hero from the front" />
-            <figcaption>Front</figcaption>
+            <Portrait appearance={draft.appearance} framing="full" className="creator-portrait" label="Your hero, turned to the left" />
+            <figcaption>Left</figcaption>
           </figure>
           <figure>
-            <Portrait appearance={draft.appearance} facing="back" className="creator-portrait" label="Your hero from behind" />
-            <figcaption>Back</figcaption>
+            <Portrait appearance={draft.appearance} facing="right" framing="full" className="creator-portrait" label="Your hero, turned to the right" />
+            <figcaption>Right</figcaption>
           </figure>
         </div>
         <div>

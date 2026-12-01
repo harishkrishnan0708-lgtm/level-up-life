@@ -170,7 +170,9 @@
 .scene-backdrop {
   position: absolute;
   inset: 0;
-  animation: scene-cut 0.5s steps(4);
+  /* The camera zooms in toward the ground, where the cast stands. */
+  transform-origin: bottom center;
+  animation: scene-cut 0.5s steps(8);
 }
 
 .scene-backdrop > svg {
@@ -191,33 +193,34 @@
 
 .actor {
   position: absolute;
-  bottom: 3%;
-  width: 30%;
-  max-width: 170px;
+  /* Feet a few scene pixels above the bottom edge; the width is set inline so figure pixels match the scene's. */
+  bottom: 2.5%;
   transform: translateX(-50%);
   transition:
-    transform 0.25s steps(3),
-    filter 0.25s steps(3);
+    transform 0.25s steps(6),
+    filter 0.25s steps(6);
 }
 
-/* Whoever is speaking steps forward and into the light; the others fall back a little. */
+/*
+ * Whoever is speaking steps forward and into the light; the others fall back a little. Moves are whole figure pixels
+ * (one pixel is 1/46 of the figure's height) and nothing is scaled, so the pixels stay the same size as the scene's.
+ */
 .actor.speaking {
   z-index: 1;
-  transform: translateX(-50%) translateY(-5%) scale(1.06);
+  transform: translateX(-50%) translateY(calc(-200% / 46));
 }
 
 .actor.listening {
-  filter: brightness(0.55) saturate(0.8);
-  transform: translateX(-50%) translateY(3%);
+  filter: brightness(0.8) saturate(0.9);
 }
 
-.actor-sway {
-  animation: actor-sway 2.8s steps(2) infinite;
+.actor-sway.swaying {
+  animation: actor-sway 2.8s steps(4) infinite;
 }
 
 @keyframes actor-sway {
   50% {
-    transform: translateY(1.5%);
+    transform: translateY(calc(100% / 46));
   }
 }
 
@@ -225,8 +228,16 @@
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 32 / 56;
-  filter: drop-shadow(0 4px 0 rgb(0 0 0 / 0.5));
+  aspect-ratio: 32 / 46;
+}
+
+.ground-shadow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: rgb(0 0 0 / 0.35);
+  shape-rendering: crispEdges;
 }
 
 .actor-sway {
@@ -243,8 +254,12 @@
   overflow: visible;
 }
 
+.mannerism.mirrored {
+  transform: scaleX(-1);
+}
+
 .pipe-puff {
-  animation: pipe-puff 3.9s steps(8) infinite;
+  animation: pipe-puff 3.9s steps(24) infinite;
 }
 
 @keyframes pipe-puff {
@@ -289,7 +304,7 @@
 }
 
 .smoke-puff {
-  animation: smoke-rise 6s steps(12) infinite;
+  animation: smoke-rise 6s steps(48) infinite;
 }
 
 @keyframes smoke-rise {
@@ -304,7 +319,7 @@
 }
 
 .snowflake {
-  animation: snow-fall 4.4s steps(11) infinite;
+  animation: snow-fall 4.4s steps(44) infinite;
 }
 
 @keyframes snow-fall {
@@ -319,7 +334,7 @@
 }
 
 .ember-rise {
-  animation: ember-rise 3.6s steps(9) infinite;
+  animation: ember-rise 3.6s steps(36) infinite;
 }
 
 @keyframes ember-rise {
@@ -334,7 +349,7 @@
 }
 
 .jar-moth {
-  animation: jar-moth 0.9s steps(3) infinite;
+  animation: jar-moth 0.9s steps(6) infinite;
 }
 
 @keyframes jar-moth {
@@ -344,7 +359,7 @@
 }
 
 .wind-seed {
-  animation: wind-seed 3s steps(12) infinite;
+  animation: wind-seed 3s steps(36) infinite;
 }
 
 @keyframes wind-seed {
@@ -362,7 +377,7 @@
 }
 
 .dust-mote {
-  animation: dust-drift 6s steps(12) infinite;
+  animation: dust-drift 6s steps(36) infinite;
 }
 
 @keyframes dust-drift {
@@ -375,7 +390,7 @@
 /* Quiet background life: slow enough that the eye finds it only after a while */
 
 .bird-glide {
-  animation: bird-glide 36s steps(120) infinite;
+  animation: bird-glide 36s steps(240) infinite;
 }
 
 @keyframes bird-glide {
@@ -403,7 +418,7 @@
 }
 
 .glow-pulse {
-  animation: glow-pulse 4.5s steps(9) infinite;
+  animation: glow-pulse 4.5s steps(27) infinite;
 }
 
 @keyframes glow-pulse {
@@ -413,7 +428,7 @@
 }
 
 .firefly {
-  animation: firefly 7s steps(28) infinite;
+  animation: firefly 7s steps(84) infinite;
 }
 
 @keyframes firefly {
@@ -437,7 +452,7 @@
 }
 
 .wisp-drift {
-  animation: wisp-drift 11s steps(44) infinite;
+  animation: wisp-drift 11s steps(132) infinite;
 }
 
 @keyframes wisp-drift {
@@ -460,7 +475,7 @@
 }
 
 .star-twinkle {
-  animation: star-twinkle 4s steps(4) infinite;
+  animation: star-twinkle 4s steps(12) infinite;
 }
 
 @keyframes star-twinkle {
@@ -470,7 +485,7 @@
 }
 
 .drip {
-  animation: drip 4.6s steps(23) infinite;
+  animation: drip 4.6s steps(69) infinite;
 }
 
 @keyframes drip {
@@ -490,7 +505,130 @@
   }
 }
 
+/* The night camp's aurora, banner, sentry, and the odd shooting star. */
+
+.aurora-shimmer {
+  animation: aurora-shimmer 7s steps(21) infinite alternate;
+}
+
+@keyframes aurora-shimmer {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 0.55;
+    transform: translateY(-2px);
+  }
+}
+
+.banner-wave {
+  animation: banner-wave 1.2s steps(1) infinite;
+}
+
+.banner-wave.late {
+  animation-delay: -0.6s;
+}
+
+@keyframes banner-wave {
+  50% {
+    opacity: 0;
+  }
+}
+
+.patrol {
+  animation: patrol 16s steps(144) infinite alternate;
+}
+
+@keyframes patrol {
+  to {
+    transform: translateX(var(--patrol-distance, 56px));
+  }
+}
+
+.shooting-star {
+  opacity: 0;
+  animation: shooting-star 11s steps(40) infinite;
+}
+
+@keyframes shooting-star {
+  0%,
+  90% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  92% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(60px, 24px);
+  }
+}
+
+.rain-fall {
+  animation: rain-fall 0.9s steps(12) infinite;
+}
+
+@keyframes rain-fall {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(-6px, 60px);
+  }
+}
+
+.firework {
+  opacity: 0;
+  animation: firework 5.6s steps(24) infinite;
+}
+
+@keyframes firework {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  6% {
+    opacity: 1;
+    transform: scale(0.4);
+  }
+  30% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+/* Fire swaps between six shapes instead of fading, so it is never see-through. */
+.flame-frame {
+  animation: flame-frame 0.6s steps(1) infinite;
+}
+
+@keyframes flame-frame {
+  0% {
+    visibility: visible;
+  }
+  16.7% {
+    visibility: hidden;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .flame-frame.later {
+    display: none;
+  }
+
+  .flame-frame,
+  .firework,
+  .rain-fall,
+  .aurora-shimmer,
+  .banner-wave,
+  .patrol,
+  .shooting-star,
   .scene-backdrop,
   .bird-glide,
   .bird-flap,
@@ -580,4 +718,134 @@
 
 .story-chose {
   margin: 0;
+}
+
+/* The hero growing up through the Prologue: smaller as a child, nearly grown as a teenager, standing on the same ground. */
+.actor-art.age-child {
+  transform: scale(0.7);
+  transform-origin: bottom center;
+}
+
+.actor-art.age-teen {
+  transform: scale(0.86);
+  transform-origin: bottom center;
+}
+
+/* Choosing an origin at the start of the Prologue */
+
+.origin-start {
+  margin: 10px 0 14px;
+}
+
+.origin-question {
+  margin: 0 0 10px;
+}
+
+.origin-list {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.origin-choice {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 2px solid #6b4a2e;
+  background: #241a14;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.origin-choice strong {
+  color: var(--ember);
+}
+
+.origin-choice span {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.origin-choice .origin-college {
+  color: #c8b8a0;
+  font-size: 13px;
+}
+
+/* Developer mode's panel, tucked above the tab bar (only in the development build, with ?dev). */
+
+.dev-panel {
+  position: fixed;
+  right: 12px;
+  bottom: 76px;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.dev-toggle {
+  padding: 6px 12px;
+  border: 2px solid #e8b33a;
+  background: #2a1e12;
+  color: #e8b33a;
+  font: inherit;
+}
+
+.dev-actions {
+  display: grid;
+  gap: 6px;
+  max-width: 220px;
+  padding: 10px;
+  border: 2px solid #e8b33a;
+  background: #1a120c;
+  color: #f0e0c0;
+}
+
+.dev-actions p {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.dev-actions button {
+  padding: 8px;
+  border: 1px solid #a87a1e;
+  background: #3a2a1a;
+  color: #f0e0c0;
+  font: inherit;
+}
+
+/* What the hero says back at a moment in a scene, picked like a visual novel */
+
+.story-answers {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.story-answer {
+  padding: 10px 14px;
+  border: 2px solid #c8a060;
+  border-radius: 4px;
+  background: #2a1e14;
+  color: #f4e8d0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.story-answer::before {
+  content: '▸ ';
+  color: #e8b33a;
+}
+
+.story-answer:hover,
+.story-answer:focus-visible {
+  background: #4a3420;
+  border-color: #f0c870;
 }

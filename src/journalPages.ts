@@ -34,6 +34,12 @@ const ROLES: Record<Character, string> = {
   mordrake: 'Baron of the Grey Keep',
   morwen: 'The Ash Witch of the Cinder Fen',
   gorrak: 'Warlord of the Red Steppe',
+  aldric: 'Your father, last lord of House Varn',
+  mags: 'Queen of the market’s pickpockets',
+  ysolde: 'Your grandmother',
+  ione: 'Priestess of the Old Gods',
+  tamsin: 'Your army’s healer',
+  wren: 'Holt’s grandson',
 }
 
 const ALLY_LABELS: Record<Character, string> = {
@@ -43,6 +49,12 @@ const ALLY_LABELS: Record<Character, string> = {
   mordrake: 'Your vassal at the Grey Keep',
   morwen: 'Hunting the Moth with you',
   gorrak: 'Rides for you, with his whole horde',
+  aldric: 'Waiting for you to restore your house',
+  mags: 'Still running the market’s pickpockets',
+  ysolde: 'Proud of you, back home',
+  ione: 'Watching over you from afar',
+  tamsin: 'Patching up your army',
+  wren: 'Safe, and following your army about',
 }
 
 const DEATHS: Record<Character, string> = {
@@ -52,6 +64,12 @@ const DEATHS: Record<Character, string> = {
   mordrake: 'Executed in his own hall',
   morwen: 'Dead',
   gorrak: 'Dead',
+  aldric: 'Dead',
+  mags: 'Dead',
+  ysolde: 'Dead',
+  ione: 'Dead',
+  tamsin: 'Dead',
+  wren: 'Dead',
 }
 
 const FREE_LABELS: Partial<Record<Character, string>> = {

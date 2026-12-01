@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test": "vitest run",
-    "preview": "vite preview --host"
+    "preview": "vite preview --host",
+    "story-script": "vitest run src/storyScript.test.ts --update"
   },
   "dependencies": {
     "firebase": "13.1.0",

@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import type { Hero } from './hero'
 import { SPEAKER_NAMES, meets } from './cast'
-import { CHAPTERS, castState, chapterLabel, chapterScript, markRead, stagingAt, unlockHint, type Chapter } from './story'
+import { CHAPTERS, castState, chapterLabel, chapterScript, markRead, playMoments, stagingAt, unlockHint, type Chapter } from './story'
 import { bestStreakSoFar } from './streak'
 import StoryStage from './StoryStage'
 import TypedText from './TypedText'
@@ -21,7 +21,11 @@ function StoryReader({ chapter, hero, onChoose, onFinish, onClose }: StoryReader
   const choiceId = hero.story.choices[chapter.id]
   // The cast as it stood when this chapter began, so a re-read looks the way it first did.
   const cast = useMemo(() => castState(hero.story, chapter.id), [hero.story, chapter.id])
-  const { lines, choiceAt } = useMemo(() => chapterScript(chapter, choiceId, cast), [chapter, choiceId, cast])
+  const script = useMemo(() => chapterScript(chapter, choiceId, cast), [chapter, choiceId, cast])
+  const { choiceAt } = script
+  // What the hero has said at each moment so far on this read; picked fresh every time, like a visual novel.
+  const [picks, setPicks] = useState<Record<string, string>>({})
+  const { lines, waitingAt } = useMemo(() => playMoments(script.lines, picks), [script.lines, picks])
   const [index, setIndex] = useState(0)
   const [typed, setTyped] = useState(false)
   const markTyped = useCallback(() => setTyped(true), [])
@@ -30,11 +34,18 @@ function StoryReader({ chapter, hero, onChoose, onFinish, onClose }: StoryReader
   const choosing = choicePending && index >= lines.length
   const finished = !choosing && index >= lines.length
   const line = lines[Math.min(index, lines.length - 1)]
+  const asking = waitingAt === index && line.ask ? line.ask : null
 
   function next() {
-    if (index + 1 >= lines.length && !choicePending) {
+    if (index + 1 >= lines.length && !choicePending && waitingAt === null) {
       onFinish()
     }
+    setTyped(false)
+    setIndex(index + 1)
+  }
+
+  function answer(momentId: string, answerId: string) {
+    setPicks({ ...picks, [momentId]: answerId })
     setTyped(false)
     setIndex(index + 1)
   }
@@ -48,7 +59,7 @@ function StoryReader({ chapter, hero, onChoose, onFinish, onClose }: StoryReader
       <header className="story-header">
         <div>
           <p className="story-act">
-            Act {ROMAN[chapter.act]} · {chapterLabel(chapter)}
+            {chapter.act === 0 ? chapterLabel(chapter) : `Act ${ROMAN[chapter.act]} · ${chapterLabel(chapter)}`}
           </p>
           <h2 id="story-title">{chapter.title}</h2>
         </div>
@@ -81,6 +92,7 @@ function StoryReader({ chapter, hero, onChoose, onFinish, onClose }: StoryReader
               hero={hero}
               cast={cast}
               typing={!choosing && !typed}
+              heroAge={chapter.heroAge}
             />
           </div>
           <section className={`story-box${line.speaker === 'narrator' && !choosing ? ' story-narration' : ''}`} aria-live="polite">
@@ -100,9 +112,22 @@ function StoryReader({ chapter, hero, onChoose, onFinish, onClose }: StoryReader
               <>
                 {speakerName && <p className="story-speaker">{speakerName}</p>}
                 <TypedText key={index} text={line.text.replaceAll('{hero}', hero.name)} onDone={markTyped} />
-                <button type="button" className="button-secondary small story-next" onClick={next} disabled={!typed}>
-                  {index + 1 < lines.length || choicePending ? 'Next ▸' : 'Finish ▸'}
-                </button>
+                {asking ? (
+                  // What you say back, picked like a visual novel once the line has finished.
+                  typed && (
+                    <div className="story-answers">
+                      {asking.answers.map((option) => (
+                        <button key={option.id} type="button" className="story-answer" onClick={() => answer(asking.id, option.id)}>
+                          {option.label}
+                        </button>
+                      ))}
+                    </div>
+                  )
+                ) : (
+                  <button type="button" className="button-secondary small story-next" onClick={next} disabled={!typed}>
+                    {index + 1 < lines.length || choicePending ? 'Next ▸' : 'Finish ▸'}
+                  </button>
+                )}
               </>
             )}
           </section>

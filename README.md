@@ -30,6 +30,8 @@ npm run build
 
 `npm run build` writes the production site to `dist/`.
 
+`npm run story-script` rewrites `STORY_SCRIPT.md`, the whole story as a readable script. `npm test` fails if the story changes without it.
+
 ## Deploy
 
 Play it at https://harishkrishnan0708-lgtm.github.io/level-up-life/ (each player's progress is saved on their own device).

@@ -48,7 +48,7 @@ describe('the cast', () => {
   it('dresses Brannoc in the hero’s colours once he joins them', () => {
     const { brannoc } = castState(afterChapterOne('enlist'))
     expect(characterLook('brannoc', brannoc).appearance).toMatchObject({ outfitColor: 'crimson', heldItem: 'sword' })
-    expect(characterLook('brannoc', castState(afterChapterOne('release')).brannoc).appearance.outfitColor).toBe('onyx')
+    expect(characterLook('brannoc', castState(afterChapterOne('release')).brannoc).appearance.outfitColor).toBe('midnight')
   })
 
   it('plays a line only for the path it was written for', () => {

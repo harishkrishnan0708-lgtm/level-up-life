@@ -16,7 +16,7 @@ function PixelArt({ grid, className, label, viewBox }: PixelArtProps) {
   return (
     <svg
       className={className}
-      viewBox={viewBox ?? `0 0 ${grid.width} ${grid.height}`}
+      viewBox={viewBox ?? `0 0 ${grid.pixelWidth} ${grid.pixelHeight}`}
       shapeRendering="crispEdges"
       role={label ? 'img' : undefined}
       aria-label={label}

@@ -88,6 +88,11 @@ const SPOILS: Record<string, string> = {
   mordrake: 'Among the spoils: a ledger of payments to someone the Baron calls only “the Moth.”',
   witch: 'Among the spoils: casks of oil that never burns down, each sealed with a wax moth.',
   gorrak: 'Among the spoils: chests of fresh-minted gold, a moth pressed into every lid.',
+  'ashen-caravan': 'Among the spoils: wagon crates stamped with a moth, every one addressed to town.',
+  'black-mint': 'Among the spoils: coin dies carved with a moth, still warm from the furnace.',
+  'lantern-citadel': 'Among the spoils: a thousand lanterns, each with a moth beating inside the glass.',
+  'counting-house': 'Among the spoils: sacks of letters sealed with a wax moth, and the clerks’ copybooks, every page in one neat, practised hand.',
+  lamplighters: 'Among the spoils: a ring of keys to the tunnels under town, and jars of everlasting oil, each sealed with a wax moth.',
   'salt-road': 'Among the spoils: pay chests stamped with a moth, and a list of your own patrols in a neat, practised hand.',
 }
 

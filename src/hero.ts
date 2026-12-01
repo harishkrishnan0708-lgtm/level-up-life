@@ -1,4 +1,5 @@
 import { sanitizeAchievements } from './achievements'
+import { newHome, sanitizeHome, type HomeState } from './room'
 import { HERO_CLASSES, isGameState, newGame, startDay, type GameState, type HeroClass } from './game'
 import { newPetState, sanitizePets, type PetState } from './pets'
 import { newWarRecord, type WarRecord } from './raids'
@@ -225,10 +226,12 @@ export interface Hero {
   streak: StreakState
   /** Achievements earned, by id, with the day each was earned. */
   achievements: Record<string, string>
+  /** The hero's home: its rooms, and the furniture in them. */
+  home: HomeState
 }
 
 /** Everything the player chooses on the character screen. */
-export type HeroDraft = Omit<Hero, 'id' | 'game' | 'holdings' | 'pets' | 'war' | 'story' | 'plan' | 'streak' | 'achievements'>
+export type HeroDraft = Omit<Hero, 'id' | 'game' | 'holdings' | 'pets' | 'war' | 'story' | 'plan' | 'streak' | 'achievements' | 'home'>
 
 export function newHeroDraft(): HeroDraft {
   return { name: '', title: '', backstory: '', heroClass: 'warrior', appearance: { ...DEFAULT_APPEARANCE } }
@@ -286,7 +289,7 @@ function cleanDraft(draft: HeroDraft): HeroDraft {
 
 /** Adds a new hero and makes it the active one. */
 export function addHero(roster: Roster, draft: HeroDraft, game: GameState): Roster {
-  const hero: Hero = { ...cleanDraft(draft), id: makeHeroId(), game, holdings: newHoldings(game.day), pets: newPetState(), war: newWarRecord(), story: newStoryState(), plan: newQuestPlan(), streak: newStreakState(), achievements: {} }
+  const hero: Hero = { ...cleanDraft(draft), id: makeHeroId(), game, holdings: newHoldings(game.day), pets: newPetState(), war: newWarRecord(), story: newStoryState(), plan: newQuestPlan(), streak: newStreakState(), achievements: {}, home: newHome() }
   return { activeHeroId: hero.id, heroes: [...roster.heroes, hero] }
 }
 
@@ -297,7 +300,7 @@ export function editHero(roster: Roster, heroId: string, draft: HeroDraft): Rost
   }
 }
 
-export function setHeroProgress(roster: Roster, heroId: string, progress: Partial<Pick<Hero, 'game' | 'holdings' | 'pets' | 'war' | 'story' | 'plan' | 'streak' | 'achievements'>>): Roster {
+export function setHeroProgress(roster: Roster, heroId: string, progress: Partial<Pick<Hero, 'game' | 'holdings' | 'pets' | 'war' | 'story' | 'plan' | 'streak' | 'achievements' | 'home'>>): Roster {
   return { ...roster, heroes: roster.heroes.map((hero) => (hero.id === heroId ? { ...hero, ...progress } : hero)) }
 }
 
@@ -379,6 +382,7 @@ function sanitizeHero(value: unknown, today: string): Hero | null {
     plan: sanitizeQuestPlan(saved.plan),
     streak: sanitizeStreak(saved.streak),
     achievements: sanitizeAchievements(saved.achievements),
+    home: sanitizeHome(saved.home),
   }
 }
 

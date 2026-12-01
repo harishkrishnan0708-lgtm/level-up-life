@@ -33,8 +33,8 @@
 
 .creator-portrait {
   display: block;
-  width: 84px;
-  height: 84px;
+  width: 100px;
+  height: 150px;
   border-radius: 0;
   border: 3px solid var(--ember);
   background: #1e110e;

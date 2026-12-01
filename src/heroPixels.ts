@@ -1,8 +1,22 @@
 import { EYE_COLORS, HAIR_COLORS, OUTFIT_COLORS, SKIN_TONES, colorOf, visibleHairStyle, type Appearance } from './hero'
+import {
+  BODY_TOP,
+  FEET,
+  HIPS,
+  costumeArms,
+  hasLongSkirt,
+  paintCostume,
+  paintCostumeBehind,
+  paintCostumeFace,
+  paintCostumeHead,
+  paintCostumeOverArms,
+  paintTallHat,
+  topRow,
+  type Costume,
+  type Stance,
+} from './costumes'
+import { refineFigure } from './figureDetail'
 import { PixelGrid, litFromLeft, ramp, shade, type Ramp } from './pixel'
-
-/** The front-facing portrait is 32×32 pixels: an anime-style head and shoulders. */
-export const HERO_GRID_SIZE = 32
 
 type Point = readonly [number, number]
 
@@ -60,89 +74,8 @@ function paintBehind(grid: PixelGrid, appearance: Appearance, hair: Ramp, cloth:
   }
 }
 
-/** Which way the hero faces: the front portrait appears around the app, the back only in character customization. */
+/** Which way a head is seen from; the older figures only ever face front, so the back is never drawn. */
 export type Facing = 'front' | 'back'
-
-function paintBody(grid: PixelGrid, appearance: Appearance, cloth: Ramp, facing: Facing): void {
-  grid.ellipse(MID, 33, 14.5, 9.5, litFromLeft(cloth, MID, 14.5))
-  const clothTones = tones(cloth)
-
-  switch (appearance.outfit) {
-    case 'armor':
-    case 'black-plate': {
-      const metal = appearance.outfit === 'armor' ? STEEL : BLACK_STEEL
-      if (facing === 'back') {
-        // The backplate, with a ridge down the spine.
-        grid.rect(11, 24, 20, 31, litFromLeft(metal, MID, 5))
-        grid.rect(15, 24, 16, 31, metal.dark)
-      } else if (appearance.outfit === 'armor') {
-        // A tabard down the middle, with a gold crest.
-        grid.rect(13, 24, 18, 31, cloth.base)
-        for (const [x, y] of [[15, 26], [16, 26], [14, 27], [15, 27], [16, 27], [17, 27], [15, 28], [16, 28]] as const) {
-          grid.set(x, y, GOLD)
-        }
-        grid.rect(15, 29, 16, 29, GOLD_DARK)
-      }
-      grid.ellipse(6, 25, 5, 3.6, (_x, y) => (y < 24 ? metal.light : metal.base))
-      grid.ellipse(25, 25, 5, 3.6, (_x, y) => (y < 24 ? metal.base : metal.dark))
-      grid.rect(12, 21, 19, 23, litFromLeft(metal, MID, 4))
-      if (appearance.outfit === 'armor') {
-        grid.set(4, 24, WHITE)
-        grid.set(13, 22, WHITE)
-      } else {
-        for (const [x, y] of [[3, 21], [5, 20], [8, 21], [28, 21], [26, 20], [23, 21]] as const) {
-          grid.set(x, y, metal.dark)
-        }
-        for (const [x, y] of [[5, 26], [6, 27], [26, 26], [25, 27], [13, 28], [18, 29]] as const) {
-          grid.recolor(x, y, EMBER, [...tones(metal), ...clothTones])
-        }
-      }
-      break
-    }
-    case 'robe':
-      if (facing === 'back') {
-        grid.rect(11, 22, 20, 22, GOLD)
-        grid.line(15, 24, 15, 31, cloth.dark)
-        for (const [x, y] of [[6, 28], [24, 27], [19, 29]] as const) {
-          grid.recolor(x, y, STAR, clothTones)
-        }
-        break
-      }
-      grid.polygon(
-        [
-          [11.5, 22],
-          [19.5, 22],
-          [15.5, 29],
-        ],
-        GOLD,
-      )
-      grid.polygon(
-        [
-          [12.5, 22],
-          [18.5, 22],
-          [15.5, 27.5],
-        ],
-        cloth.dark,
-      )
-      for (const [x, y] of [[6, 28], [24, 27], [10, 30]] as const) {
-        grid.recolor(x, y, STAR, clothTones)
-      }
-      grid.line(21, 28, 22, 31, cloth.dark)
-      break
-    case 'cloak':
-      if (facing === 'back') {
-        // The cape hangs over the whole back.
-        grid.ellipse(MID, 33, 13.5, 9, litFromLeft({ light: cloth.base, base: cloth.dark, dark: shade(cloth.dark, -0.3) }, MID, 13.5))
-        grid.line(15, 25, 15, 31, shade(cloth.dark, -0.3))
-        break
-      }
-      grid.line(9, 24, 7, 31, cloth.dark)
-      grid.line(22, 24, 24, 31, cloth.dark)
-      grid.rect(15, 23, 16, 24, GOLD)
-      grid.set(15, 23, GLOW)
-      break
-  }
-}
 
 function browColor(appearance: Appearance, skin: Ramp, hair: Ramp): string {
   return appearance.hairStyle === 'bald' || appearance.hairStyle === 'mohawk' ? skin.dark : hair.dark
@@ -354,66 +287,6 @@ function paintHat(grid: PixelGrid, appearance: Appearance, iris: Ramp, facing: F
   }
 }
 
-function paintHeldItem(grid: PixelGrid, appearance: Appearance): void {
-  switch (appearance.heldItem) {
-    case 'wand':
-      grid.line(24, 31, 28, 21, WOOD)
-      grid.set(28, 20, GLOW)
-      for (const [x, y] of [[27, 19], [29, 19], [28, 18]] as const) {
-        grid.set(x, y, FLAME_CORE)
-      }
-      break
-    case 'staff':
-      grid.rect(27, 6, 28, 31, (x) => (x === 27 ? WOOD : WOOD_DARK))
-      grid.ellipse(28, 3.5, 2.6, 2.6, (x) => (x < 28 ? ORB.light : ORB.base))
-      grid.set(27, 2, WHITE)
-      grid.set(31, 1, ORB.light)
-      for (let y = 24; y <= 27; y++) {
-        grid.set(y % 2 ? 27 : 28, y, '#3a2416')
-      }
-      break
-    case 'sword':
-      grid.rect(27, 6, 27, 23, STEEL.light)
-      grid.rect(28, 6, 28, 23, STEEL.base)
-      grid.set(27, 5, STEEL.light)
-      grid.rect(25, 24, 30, 24, GOLD)
-      grid.rect(27, 25, 28, 31, (_x, y) => (y % 2 ? '#3a2416' : '#6a4228'))
-      break
-    case 'lantern':
-      for (const [x, y] of [[26, 20], [27, 19], [28, 19], [29, 20]] as const) {
-        grid.set(x, y, '#3a3226')
-      }
-      grid.rect(25, 21, 30, 27, '#5a4520')
-      grid.rect(26, 22, 29, 26, '#ffc56b')
-      grid.rect(27, 23, 28, 25, GLOW)
-      break
-    case 'flame-sword':
-      grid.rect(27, 6, 28, 23, (_x, y) => (y < 11 ? GLOW : y < 17 ? '#ffb347' : EMBER))
-      grid.set(27, 5, GLOW)
-      for (const [x, y] of [[26, 9], [29, 12], [26, 16], [29, 19]] as const) {
-        grid.set(x, y, EMBER)
-      }
-      grid.rect(25, 24, 30, 24, BLACK_STEEL.base)
-      grid.rect(27, 25, 28, 31, (_x, y) => (y % 2 ? '#3a2416' : '#6a4228'))
-      break
-    case 'scythe':
-      grid.line(25, 31, 29, 3, WOOD)
-      grid.polygon(
-        [
-          [29.5, 1],
-          [29.5, 3.5],
-          [24, 3.5],
-          [19, 5.5],
-          [15.5, 8],
-          [17.5, 4],
-          [23, 1.5],
-        ],
-        (_x, y) => (y <= 3 ? STEEL.light : STEEL.base),
-      )
-      break
-  }
-}
-
 const HORN: Ramp = { light: '#f0e6cc', base: '#cdbd98', dark: '#8f7f62' }
 const TIEFLING_HORN: Ramp = { light: '#8a6a90', base: '#5a3e62', dark: '#36243c' }
 const TUSK = '#f4ecdc'
@@ -544,76 +417,6 @@ function paintRaceFeatures(grid: PixelGrid, appearance: Appearance, skin: Ramp, 
   }
 }
 
-/** The back of the head: neck, ears, and the hair (or hood) seen from behind. */
-function paintBackOfHead(grid: PixelGrid, appearance: Appearance, skin: Ramp, hair: Ramp, cloth: Ramp): void {
-  grid.rect(14, 19, 17, 22, skin.dark)
-  grid.rect(9, 13, 9, 15, skin.base)
-  grid.rect(22, 13, 22, 15, skin.dark)
-  grid.ellipse(MID, 13.5, 6.4, 6.6, litFromLeft(skin, MID, 6.4))
-
-  const shading = litFromLeft(hair, MID, 7.5)
-  const fullHead = (nape: number) => {
-    grid.ellipse(MID, 12, 7, 7.6, shading)
-    for (let x = 10; x <= 21; x++) {
-      if (x % 2 === 0) {
-        grid.set(x, nape, shading(x, nape))
-      }
-    }
-    for (const [x, y] of SHINE) {
-      grid.set(x, y, hair.light)
-    }
-  }
-
-  switch (visibleHairStyle(appearance)) {
-    case 'short':
-      fullHead(19)
-      break
-    case 'spiky':
-      for (const spike of [
-        [[11, 4], [9, 0], [15, 3]],
-        [[16, 3], [21, 0], [20, 5]],
-        [[13, 4], [15.5, -1], [18, 4]],
-        [[9, 9], [5, 7], [9, 13]],
-        [[22, 9], [26, 7], [22, 13]],
-      ] as const) {
-        grid.polygon(spike, shading)
-      }
-      fullHead(19)
-      break
-    case 'long':
-      grid.rect(8, 12, 23, 25, (x, y) => (y > 23 && (x + y) % 2 ? null : shading(x, y)))
-      fullHead(19)
-      grid.line(12, 14, 11, 24, hair.dark)
-      grid.line(19, 14, 20, 24, hair.dark)
-      break
-    case 'topknot':
-      grid.ellipse(MID, 3, 2.8, 2.6, shading)
-      fullHead(18)
-      grid.rect(14, 5, 17, 5, BLOOD)
-      break
-    case 'mohawk':
-      grid.rect(14, 1, 17, 19, (x) => (x === 14 ? hair.light : x === 17 ? hair.dark : hair.base))
-      break
-    case 'bald':
-      grid.rect(12, 8, 13, 8, skin.light)
-      break
-  }
-
-  if (appearance.outfit === 'cloak' && appearance.hat === 'none') {
-    // The hood, seen from behind, covers the whole head and comes to a soft point.
-    grid.ellipse(MID, 12.5, 8.8, 9.2, litFromLeft(cloth, MID, 8.8))
-    grid.polygon(
-      [
-        [13, 4],
-        [18, 4],
-        [15.5, 1],
-      ],
-      cloth.base,
-    )
-    grid.line(15, 6, 15, 20, cloth.dark)
-  }
-}
-
 /** A great helm covers the face, but a dwarf's beard spills out from under it. */
 function beardOverHelm(grid: PixelGrid, appearance: Appearance, hair: Ramp, facing: Facing): void {
   if (appearance.race === 'dwarf' && appearance.hat === 'helm') {
@@ -631,113 +434,165 @@ function heroPalette(appearance: Appearance) {
   }
 }
 
-/** Paints the hero's anime-style head-and-shoulders portrait, from the front or from behind. */
-export function paintHero(appearance: Appearance, facing: Facing = 'front'): PixelGrid {
-  const grid = new PixelGrid(HERO_GRID_SIZE)
-  const { skin, hair, cloth, iris } = heroPalette(appearance)
-
-  if (facing === 'front') {
-    paintBehind(grid, appearance, hair, cloth)
-    paintBody(grid, appearance, cloth, facing)
-    paintFace(grid, appearance, skin, hair, iris)
-    paintHair(grid, appearance, hair, skin, cloth)
-    paintRaceFeatures(grid, appearance, skin, hair, iris, facing)
-    paintHat(grid, appearance, iris, facing)
-    beardOverHelm(grid, appearance, hair, facing)
-    paintHeldItem(grid, appearance)
-  } else {
-    paintBody(grid, appearance, cloth, facing)
-    paintBackOfHead(grid, appearance, skin, hair, cloth)
-    paintRaceFeatures(grid, appearance, skin, hair, iris, facing)
-    paintHat(grid, appearance, iris, facing)
-    beardOverHelm(grid, appearance, hair, facing)
-    // Seen from behind, the hand holding the item is on the other side.
-    const item = new PixelGrid(HERO_GRID_SIZE)
-    paintHeldItem(item, appearance)
-    item.cells.forEach((color, index) => {
-      if (color) {
-        grid.set(HERO_GRID_SIZE - 1 - (index % HERO_GRID_SIZE), Math.floor(index / HERO_GRID_SIZE), color)
-      }
-    })
-  }
-  grid.outline()
-  return grid
-}
-
 // ── Full-body figures for story scenes ──────────────────────────────────────
 
-/** Story figures are the same anime head on a small chibi body, 32 pixels wide and 56 tall. */
+/** Story figures are the same anime head on a short chibi body, 32 pixels wide and 46 tall. */
 export const FIGURE_WIDTH = 32
-export const FIGURE_HEIGHT = 56
+/** Empty rows above the head, for tall hats. */
+export const FIGURE_HEADROOM = 6
+export const FIGURE_HEIGHT = FIGURE_HEADROOM + FEET + 2
+/** The figure is painted in the portrait's coordinates first, on a grid this tall, then moved down under the headroom. */
+const WORK_HEIGHT = FEET + 2
 
 /** What a character is doing with their body while they speak, or while they listen. */
-export type Pose = 'stand' | 'talk' | 'point' | 'arms-crossed' | 'hand-on-hilt' | 'think' | 'shrug' | 'fist' | 'hand-on-heart' | 'bound'
+export type Pose =
+  | 'stand'
+  | 'talk'
+  | 'point'
+  | 'arms-crossed'
+  | 'hand-on-hilt'
+  | 'think'
+  | 'shrug'
+  | 'fist'
+  | 'hand-on-heart'
+  | 'bound'
+  | 'kneel'
+  | 'cheer'
+  | 'despair'
+  | 'offer'
+  | 'salute'
+  | 'recoil'
+  | 'stand-relaxed'
+  | 'stand-hips'
+  | 'stand-easy'
 
-export const POSES: readonly Pose[] = ['stand', 'talk', 'point', 'arms-crossed', 'hand-on-hilt', 'think', 'shrug', 'fist', 'hand-on-heart', 'bound']
+export const POSES: readonly Pose[] = [
+  'stand',
+  'talk',
+  'point',
+  'arms-crossed',
+  'hand-on-hilt',
+  'think',
+  'shrug',
+  'fist',
+  'hand-on-heart',
+  'bound',
+  'kneel',
+  'cheer',
+  'despair',
+  'offer',
+  'salute',
+  'recoil',
+  'stand-relaxed',
+  'stand-hips',
+  'stand-easy',
+]
 
 /** An arm as shoulder, elbow, and hand, on the viewer's left and right. */
 type Arm = readonly [Point, Point, Point]
 
-const LEFT_SHOULDER: Point = [10, 24]
-const RIGHT_SHOULDER: Point = [21, 24]
-const LEFT_DOWN: Arm = [LEFT_SHOULDER, [8, 30], [8, 36]]
-const RIGHT_DOWN: Arm = [RIGHT_SHOULDER, [23, 30], [23, 36]]
+const LEFT_SHOULDER: Point = [9, 23]
+const RIGHT_SHOULDER: Point = [21, 23]
+const LEFT_DOWN: Arm = [LEFT_SHOULDER, [9, 26], [9, 30]]
+const RIGHT_DOWN: Arm = [RIGHT_SHOULDER, [21, 26], [21, 30]]
 
 const ARMS: Record<Pose, readonly [Arm, Arm]> = {
   stand: [LEFT_DOWN, RIGHT_DOWN],
-  talk: [LEFT_DOWN, [RIGHT_SHOULDER, [26, 29], [26, 23]]],
-  point: [LEFT_DOWN, [RIGHT_SHOULDER, [26, 25], [31, 24]]],
+  talk: [LEFT_DOWN, [RIGHT_SHOULDER, [25, 25], [25, 20]]],
+  point: [LEFT_DOWN, [RIGHT_SHOULDER, [25, 24], [29, 23]]],
   'arms-crossed': [
-    [LEFT_SHOULDER, [9, 30], [19, 30]],
-    [RIGHT_SHOULDER, [22, 30], [12, 28]],
+    [LEFT_SHOULDER, [8, 27], [18, 27]],
+    [RIGHT_SHOULDER, [22, 27], [12, 26]],
   ],
-  'hand-on-hilt': [LEFT_DOWN, [RIGHT_SHOULDER, [24, 30], [21, 34]]],
+  'hand-on-hilt': [LEFT_DOWN, [RIGHT_SHOULDER, [24, 27], [21, 30]]],
   think: [
-    [LEFT_SHOULDER, [9, 31], [18, 31]],
-    [RIGHT_SHOULDER, [22, 28], [18, 21]],
+    [LEFT_SHOULDER, [8, 28], [16, 28]],
+    [RIGHT_SHOULDER, [22, 26], [18, 20]],
   ],
   shrug: [
-    [LEFT_SHOULDER, [6, 29], [3, 25]],
-    [RIGHT_SHOULDER, [25, 29], [28, 25]],
+    [LEFT_SHOULDER, [5, 26], [3, 22]],
+    [RIGHT_SHOULDER, [25, 26], [27, 22]],
   ],
-  fist: [LEFT_DOWN, [RIGHT_SHOULDER, [26, 25], [25, 18]]],
-  'hand-on-heart': [LEFT_DOWN, [RIGHT_SHOULDER, [22, 31], [16, 27]]],
+  fist: [LEFT_DOWN, [RIGHT_SHOULDER, [26, 22], [25, 16]]],
+  'hand-on-heart': [LEFT_DOWN, [RIGHT_SHOULDER, [22, 27], [17, 25]]],
   bound: [
-    [LEFT_SHOULDER, [10, 31], [14, 34]],
-    [RIGHT_SHOULDER, [21, 31], [17, 34]],
+    [LEFT_SHOULDER, [9, 27], [14, 29]],
+    [RIGHT_SHOULDER, [21, 27], [17, 29]],
+  ],
+  // Down on one knee, a hand resting on the raised one.
+  kneel: [LEFT_DOWN, [RIGHT_SHOULDER, [24, 26], [23, 29]]],
+  cheer: [
+    [LEFT_SHOULDER, [5, 19], [4, 13]],
+    [RIGHT_SHOULDER, [25, 19], [26, 13]],
+  ],
+  // Face buried in both hands.
+  despair: [
+    [LEFT_SHOULDER, [8, 20], [11, 15]],
+    [RIGHT_SHOULDER, [22, 20], [19, 15]],
+  ],
+  offer: [LEFT_DOWN, [RIGHT_SHOULDER, [26, 26], [29, 25]]],
+  salute: [LEFT_DOWN, [RIGHT_SHOULDER, [26, 19], [21, 11]]],
+  // Weight on one leg, a hand resting on the hip.
+  'stand-relaxed': [LEFT_DOWN, [RIGHT_SHOULDER, [24, 26], [22, 29]]],
+  // Feet planted apart, both hands on the hips, elbows out.
+  'stand-hips': [
+    [LEFT_SHOULDER, [6, 26], [10, 29]],
+    [RIGHT_SHOULDER, [24, 26], [20, 29]],
+  ],
+  // Feet a little apart, one arm loose, the other bent easily across the body.
+  'stand-easy': [LEFT_DOWN, [RIGHT_SHOULDER, [22, 27], [15, 28]]],
+  // Flinching back: one forearm up to shield the face, the other arm flung out behind.
+  recoil: [
+    [LEFT_SHOULDER, [5, 26], [2, 29]],
+    [RIGHT_SHOULDER, [25, 21], [22, 14]],
   ],
 }
 
-/** Where a figure's hand is in a pose, on the viewer's left or right. */
-export function handPosition(pose: Pose, side: 'left' | 'right'): Point {
-  return ARMS[pose][side === 'left' ? 0 : 1][2]
+/** How each pose stands on its feet, where it isn't simply with the feet together. */
+const STANCES: Partial<Record<Pose, Stance>> = {
+  'stand-relaxed': 'weight-shift',
+  'stand-hips': 'wide',
+  'stand-easy': 'apart',
 }
 
-/** A three-pixel-thick limb along a path, lit on its outer edge. */
-function limb(grid: PixelGrid, points: readonly Point[], sleeve: Ramp): void {
+/** How far a kneeling figure sinks, in pixels. */
+const KNEEL_DROP = 4
+
+/** Where a figure's hand is in a pose, on the viewer's left or right, in the finished figure. */
+export function handPosition(pose: Pose, side: 'left' | 'right'): Point {
+  const [x, y] = ARMS[pose][side === 'left' ? 0 : 1][2]
+  return [x, y + FIGURE_HEADROOM]
+}
+
+/** A broad character's arms sit one pixel further out and are a pixel thicker. */
+function armsFor(pose: Pose, broad: boolean): readonly [Arm, Arm] {
+  const [left, right] = ARMS[pose]
+  if (!broad) {
+    return [left, right]
+  }
+  const widen = (arm: Arm, by: number): Arm => [[arm[0][0] + by, arm[0][1]], arm[1], arm[2]]
+  return [widen(left, -1), widen(right, 1)]
+}
+
+/** A limb `thickness` pixels thick along a path, lit on its left edge and shaded on its right. */
+function limb(grid: PixelGrid, points: readonly Point[], sleeve: Ramp, thickness: number): void {
   for (let index = 1; index < points.length; index++) {
     const [x0, y0] = points[index - 1]
     const [x1, y1] = points[index]
     const flat = Math.abs(x1 - x0) > Math.abs(y1 - y0)
-    for (const offset of [-1, 0, 1]) {
-      const tone = offset < 0 ? sleeve.light : offset > 0 ? sleeve.dark : sleeve.base
+    for (let offset = 0; offset < thickness; offset++) {
+      const tone = offset === 0 ? sleeve.light : offset === thickness - 1 ? sleeve.dark : sleeve.base
       grid.line(x0 + (flat ? 0 : offset), y0 + (flat ? offset : 0), x1 + (flat ? 0 : offset), y1 + (flat ? offset : 0), tone)
     }
   }
 }
 
-/** What the figure wears from the neck down, by outfit. */
-function figureClothes(appearance: Appearance, cloth: Ramp) {
-  switch (appearance.outfit) {
-    case 'armor':
-      return { torso: STEEL, sleeve: STEEL, legs: LEATHER, robe: false }
-    case 'black-plate':
-      return { torso: BLACK_STEEL, sleeve: BLACK_STEEL, legs: BLACK_STEEL, robe: false }
-    case 'robe':
-      return { torso: cloth, sleeve: cloth, legs: cloth, robe: true }
-    default:
-      return { torso: { light: cloth.base, base: cloth.dark, dark: shade(cloth.dark, -0.3) }, sleeve: cloth, legs: LEATHER, robe: false }
-  }
+/** Which costume each of the hero's outfits becomes on a story figure. */
+const OUTFIT_COSTUMES: Record<Appearance['outfit'], Costume> = {
+  armor: 'knight',
+  robe: 'mage',
+  cloak: 'ranger',
+  'black-plate': 'dark-knight',
 }
 
 /** What the figure carries: in the hanging left hand, or at the hip when the pose rests a hand on the hilt. */
@@ -745,10 +600,10 @@ function figureItem(grid: PixelGrid, appearance: Appearance, pose: Pose, hand: P
   const swordLike = appearance.heldItem === 'sword' || appearance.heldItem === 'flame-sword'
   if (pose === 'hand-on-hilt') {
     // A sword at the hip, the hand on its hilt.
-    grid.line(22, 35, 27, 50, LEATHER.dark)
-    grid.line(23, 35, 28, 50, LEATHER.base)
-    grid.rect(19, 33, 23, 33, GOLD)
-    grid.rect(21, 31, 21, 32, '#3a2416')
+    grid.line(22, 31, 25, FEET - 1, LEATHER.dark)
+    grid.line(23, 31, 26, FEET - 1, LEATHER.base)
+    grid.rect(19, 30, 23, 30, GOLD)
+    grid.rect(21, 28, 21, 29, '#3a2416')
   }
   const [downX, downY] = LEFT_DOWN[2]
   if (hand[0] !== downX || hand[1] !== downY || (swordLike && pose === 'hand-on-hilt')) {
@@ -759,34 +614,29 @@ function figureItem(grid: PixelGrid, appearance: Appearance, pose: Pose, hand: P
     case 'sword':
     case 'flame-sword': {
       const fire = appearance.heldItem === 'flame-sword'
-      grid.rect(x - 2, y + 2, x + 2, y + 2, fire ? BLACK_STEEL.base : GOLD)
-      grid.rect(x, y + 3, x, y + 16, (_px, py) => (fire ? (py > y + 12 ? GLOW : py > y + 7 ? '#ffb347' : EMBER) : STEEL.light))
-      grid.rect(x + 1, y + 3, x + 1, y + 15, fire ? EMBER : STEEL.base)
+      grid.rect(x - 1, y + 2, x + 2, y + 2, fire ? BLACK_STEEL.base : GOLD)
+      grid.rect(x, y + 3, x, FEET - 1, (_px, py) => (fire ? (py > y + 6 ? GLOW : py > y + 4 ? '#ffb347' : EMBER) : STEEL.light))
+      grid.rect(x + 1, y + 3, x + 1, FEET - 2, fire ? EMBER : STEEL.base)
       break
     }
     case 'staff':
-      grid.rect(x - 1, 10, x - 1, 55, (_px, py) => (py % 3 ? WOOD : WOOD_DARK))
+      grid.rect(x - 1, 10, x - 1, FEET, (_px, py) => (py % 3 ? WOOD : WOOD_DARK))
       grid.ellipse(x - 1, 8, 2.6, 2.6, (px) => (px < x - 1 ? ORB.light : ORB.base))
       break
     case 'wand':
-      grid.line(x, y + 1, x + 3, y + 7, WOOD)
-      grid.set(x + 3, y + 8, GLOW)
+      grid.line(x, y + 1, x + 3, y + 6, WOOD)
+      grid.set(x + 3, y + 7, GLOW)
       break
     case 'lantern':
-      grid.rect(x, y + 2, x, y + 3, '#3a3226')
-      grid.rect(x - 2, y + 4, x + 2, y + 10, '#5a4520')
-      grid.rect(x - 1, y + 5, x + 1, y + 9, '#ffc56b')
+      grid.rect(x, y + 2, x, y + 2, '#3a3226')
+      grid.rect(x - 2, y + 3, x + 2, y + 7, '#5a4520')
+      grid.rect(x - 1, y + 4, x + 1, y + 6, '#ffc56b')
       break
     case 'scythe':
-      grid.rect(x - 1, 8, x - 1, 55, WOOD)
+      grid.rect(x - 1, 8, x - 1, FEET, WOOD)
       grid.polygon([[x - 1, 7], [x - 1, 10], [x - 8, 12], [x - 12, 17], [x - 9, 11], [x - 5, 8]], (_px, py) => (py < 10 ? STEEL.light : STEEL.base))
       break
   }
-}
-
-/** A scattering of lighter pixels, for textures like fur. */
-function speckle(x: number, y: number): boolean {
-  return (x * 7 + y * 13) % 5 === 0
 }
 
 /** What sets a story character apart from a hero built in the creator: age, scars, and the things they carry. */
@@ -807,7 +657,7 @@ export interface CharacterFeatures {
   worn?: boolean
   /** A bandage wound round the forearm on the viewer's left. */
   bandage?: boolean
-  /** Patches sewn over the cloak. */
+  /** Patches sewn over the clothes. */
   patched?: boolean
   /** Wider shoulders and a heavier frame. */
   broad?: boolean
@@ -815,14 +665,14 @@ export interface CharacterFeatures {
   carving?: boolean
   /** A full beard, in the hair colour, over the chin and chest. */
   beard?: boolean
-  /** A heavy fur collar over the shoulders, the mark of a lord. */
-  furMantle?: boolean
   /** Smudges of soot on the cheek and the robe. */
   soot?: boolean
   /** Red stripes of war paint across the cheeks. */
   warPaint?: boolean
   /** A great axe slung over the shoulder, its head beside the face. */
   greatAxe?: boolean
+  /** What they wear from the neck down. A hero's costume comes from their outfit instead. */
+  costume?: Costume
 }
 
 const SCAR = '#9a5048'
@@ -894,8 +744,8 @@ function paintFeatures(grid: PixelGrid, features: CharacterFeatures, skin: Ramp,
   }
   if (features.bandage) {
     const [handX, handY] = leftHand
-    for (let y = handY - 6; y <= handY - 2; y++) {
-      for (let x = handX - 2; x <= handX + 2; x++) {
+    for (let y = handY - 4; y <= handY - 1; y++) {
+      for (let x = handX - 1; x <= handX + 2; x++) {
         // Only the sleeve itself, so the wrapping never spills onto the chest
         grid.recolor(x, y, BANDAGE[y % 2], tones(sleeve))
       }
@@ -907,18 +757,15 @@ function paintFeatures(grid: PixelGrid, features: CharacterFeatures, skin: Ramp,
     }
   }
   if (features.greatAxe) {
-    grid.line(24, 52, 27, 14, WOOD_DARK)
-    grid.line(25, 52, 28, 14, WOOD)
+    grid.line(25, FEET, 27, 14, WOOD_DARK)
+    grid.line(26, FEET, 28, 14, WOOD)
     grid.polygon([[27, 10], [31, 7], [31, 21], [27, 18]], (x, y) => (x > 29 ? STEEL.light : y < 14 ? STEEL.base : STEEL.dark))
     grid.set(28, 11, WHITE)
   }
   if (features.soot) {
-    for (const [x, y] of [[11, 17], [12, 18], [20, 16], [13, 30], [18, 41], [10, 46], [21, 49]] as const) {
+    for (const [x, y] of [[11, 17], [12, 18], [20, 16], [13, 26], [18, 31], [10, 34], [21, 35]] as const) {
       grid.set(x, y, '#2a2226')
     }
-  }
-  if (features.furMantle) {
-    grid.ellipse(MID, 22.5, 10, 3, (x, y) => (speckle(x, y) ? '#b8aa98' : y < 22 ? '#a89a86' : '#7a6e60'))
   }
   if (features.beard) {
     paintBeard(grid, hair, 'front')
@@ -926,30 +773,57 @@ function paintFeatures(grid: PixelGrid, features: CharacterFeatures, skin: Ramp,
     grid.set(16, 19, LIPS)
   }
   if (features.carving) {
-    grid.rect(19, 35, 19, 36, '#3a2a1e')
-    grid.rect(18, 37, 20, 38, WOOD)
-    grid.set(21, 37, WOOD)
-    grid.set(17, 38, WOOD_DARK)
-    grid.set(20, 37, '#1a120c')
+    grid.rect(20, 30, 20, 30, '#3a2a1e')
+    grid.rect(19, 31, 21, 32, WOOD)
+    grid.set(22, 31, WOOD)
+    grid.set(18, 32, WOOD_DARK)
+    grid.set(21, 31, '#1a120c')
   }
   if (features.patched) {
-    for (const [x, y] of [[11, 26], [19, 31], [7, 42]] as const) {
-      grid.rect(x, y, x + 2, y + 2, '#5a4a3a')
-      grid.set(x + 1, y + 1, '#8a7a5a')
+    for (const [x, y] of [[11, 25], [18, 29], [9, 33]] as const) {
+      grid.rect(x, y, x + 1, y + 1, '#8a7a5a')
+      grid.set(x + 1, y + 1, '#5a4a3a')
     }
   }
 }
 
 /** How a story character's face looks on a line. */
-export type Expression = 'neutral' | 'happy' | 'stern' | 'sad' | 'surprised'
+export type Expression =
+  | 'neutral'
+  | 'happy'
+  | 'stern'
+  | 'sad'
+  | 'surprised'
+  | 'angry'
+  | 'crying'
+  | 'laughing'
+  | 'scared'
+  | 'smirk'
+  | 'blush'
 
-export const EXPRESSIONS: readonly Expression[] = ['neutral', 'happy', 'stern', 'sad', 'surprised']
+export const EXPRESSIONS: readonly Expression[] = [
+  'neutral',
+  'happy',
+  'stern',
+  'sad',
+  'surprised',
+  'angry',
+  'crying',
+  'laughing',
+  'scared',
+  'smirk',
+  'blush',
+]
 
 /** A face at one moment: its expression, and whether the eyes are mid-blink or the mouth mid-word. */
 export interface Face {
   expression: Expression
   blinking?: boolean
   talking?: boolean
+  /** Mid-breath: the shoulders, arms, and chest risen a pixel, as a character breathes in. */
+  inhaling?: boolean
+  /** Where the eyes are looking: straight ahead, back over the shoulder, or down. */
+  gaze?: 'ahead' | 'back' | 'down'
 }
 
 const MOUTH = '#4a2028'
@@ -967,7 +841,21 @@ const MOUTHS: Record<Expression, readonly Point[]> = {
   stern: [[14, 19], [15, 19], [16, 19], [17, 19]],
   sad: [[14, 20], [15, 19], [16, 19], [17, 20]],
   surprised: [[15, 19], [16, 19], [15, 20], [16, 20]],
+  angry: [[14, 20], [15, 19], [16, 19], [17, 20], [15, 20], [16, 20]],
+  crying: [[14, 20], [15, 19], [16, 19], [17, 20]],
+  laughing: [[14, 18], [17, 18], [14, 19], [15, 19], [16, 19], [17, 19], [15, 20], [16, 20]],
+  scared: [[14, 20], [15, 19], [16, 20], [17, 19]],
+  smirk: [[14, 19], [15, 19], [16, 19], [17, 18]],
+  blush: [[14, 19], [15, 20], [16, 19], [17, 20]],
 }
+
+const TEAR = '#9ad4f4'
+
+/** Eyes squeezed into happy arcs. */
+const SMILING_EYES: ReadonlySet<Expression> = new Set(['happy', 'laughing'])
+
+/** Eyes with the lid dropped over the top of the iris. */
+const NARROWED_EYES: ReadonlySet<Expression> = new Set(['stern', 'angry', 'smirk'])
 
 /**
  * Changes the eyes, brows, and mouth to show a feeling. It only paints over bare skin and the eyes and lips themselves,
@@ -976,7 +864,7 @@ const MOUTHS: Record<Expression, readonly Point[]> = {
 function paintExpression(grid: PixelGrid, { expression, blinking, talking }: Face, skin: Ramp, iris: Ramp, brow: Brow): void {
   const bareSkin = tones(skin)
   const eyeColors = [LASH, WHITE, MILKY_EYE, WEATHERED_PUPIL, ...tones(iris)]
-  const closed = blinking ? 'shut' : expression === 'happy' ? 'smiling' : null
+  const closed = blinking ? 'shut' : SMILING_EYES.has(expression) ? 'smiling' : null
   for (const left of [10, 18]) {
     // `inward` points toward the nose, so one set of offsets draws both eyes as mirror images.
     const inward = left < MID ? 1 : -1
@@ -991,17 +879,39 @@ function paintExpression(grid: PixelGrid, { expression, blinking, talking }: Fac
       }
     }
     const { row } = brow
+    const sadBrows: Point[] = [[inner, row - 1], [browOuter, row + 1], [browOuter - inward, row + 1]]
+    const raisedBrows: Point[] = [[inner, row - 1], [inner - inward, row - 1], [browOuter, row - 1]]
     const brows: Partial<Record<Expression, Point[]>> = {
       stern: [[inner, row + 1], [inner - inward, row + 1], [inner, row + 2]],
-      sad: [[inner, row - 1], [browOuter, row + 1], [browOuter - inward, row + 1]],
-      surprised: [[inner, row - 1], [inner - inward, row - 1], [browOuter, row - 1]],
+      sad: sadBrows,
+      surprised: raisedBrows,
+      // A hard slant down toward the nose.
+      angry: [[inner, row + 2], [inner - inward, row + 1], [browOuter, row], [inner, row + 1]],
+      crying: sadBrows,
+      scared: [...raisedBrows, [browOuter - inward, row]],
+      // Only the brow on the viewer's right goes up.
+      smirk: left > MID ? raisedBrows : [],
     }
     for (const [x, y] of brows[expression] ?? []) {
       grid.recolor(x, y, brow.color, bareSkin)
     }
-    if (expression === 'stern' && !closed) {
-      // Narrowed eyes: the lid drops over the top of the iris.
+    if (NARROWED_EYES.has(expression) && !closed && (expression !== 'smirk' || left < MID)) {
       grid.rect(left, 14, left + 3, 14, (x, y) => (eyeColors.includes(grid.get(x, y) ?? '') ? LASH : null))
+    }
+    if (expression === 'scared' && !closed) {
+      // Wide, staring eyes: the iris shrinks to a pinprick in the white.
+      grid.rect(left, 13, left + 3, 16, (x, y) => (tones(iris).includes(grid.get(x, y) ?? '') ? WHITE : null))
+      grid.set(left + (left < MID ? 2 : 1), 14, LASH)
+    }
+    if (expression === 'crying') {
+      // Tears run from the inner corner of each eye down the cheek.
+      for (const [x, y] of [[inner, 16], [inner, 17], [inner - inward, 18]] as const) {
+        grid.recolor(x, y, TEAR, bareSkin)
+      }
+    }
+    if (expression === 'blush') {
+      // A deep flush right across both cheeks.
+      grid.rect(left, 16, left + 3, 17, (x, y) => (bareSkin.includes(grid.get(x, y) ?? '') ? BLUSH : null))
     }
   }
   const mouth = talking ? [...MOUTHS[expression], [15, 20], [16, 20]] : MOUTHS[expression]
@@ -1015,63 +925,148 @@ function paintExpression(grid: PixelGrid, { expression, blinking, talking }: Fac
 
 const RESTING_FACE: Face = { expression: 'neutral' }
 
-/** A full-body figure for story scenes: the same head as the portrait, a chibi body in the hero's outfit, posed. */
-export function paintFigure(appearance: Appearance, pose: Pose, features: CharacterFeatures = {}, face: Face = RESTING_FACE): PixelGrid {
-  const grid = new PixelGrid(FIGURE_WIDTH, FIGURE_HEIGHT)
+/** Which way a story figure looks: at the viewer, or turned three-quarters toward the viewer's left or right. */
+export type StageFacing = 'front' | 'left' | 'right'
+
+/**
+ * How far the middle of the figure moves toward the side it faces. The head, down to `neck`, turns further than the
+ * body, as when someone looks round at a person beside them, but each part moves as a whole so the body stays upright.
+ */
+function turnShift(y: number, neck: number): number {
+  return y <= neck ? 5 : 2
+}
+
+/** The figure flipped left to right. */
+function mirrored(grid: PixelGrid): PixelGrid {
+  const flipped = grid.blank()
+  for (let y = 0; y < grid.pixelHeight; y++) {
+    for (let x = 0; x < grid.pixelWidth; x++) {
+      const cell = grid.pixel(x, y)
+      if (cell) {
+        flipped.setPixel(grid.pixelWidth - 1 - x, y, cell)
+      }
+    }
+  }
+  return flipped
+}
+
+/**
+ * Turns a front-facing figure three-quarters to the viewer's right. Each row is stretched on the near side and
+ * squeezed on the far side, so the face, eyes, and chest slide toward where the figure is looking while its outline
+ * stays the same. Poses gesture with the hand on the viewer's right, so the gesture reaches toward whoever it faces.
+ */
+function turnRight(front: PixelGrid, neck: number): PixelGrid {
+  const turned = front.blank()
+  const detail = front.detail
+  const last = front.pixelWidth - 1
+  const center = last / 2
+  for (let y = 0; y < front.pixelHeight; y++) {
+    const middle = center + turnShift(Math.floor(y / detail), neck) * detail
+    for (let x = 0; x <= last; x++) {
+      const source = x <= middle ? (x * center) / middle : center + ((x - middle) * (last - center)) / (last - middle)
+      const cell = front.pixel(Math.round(source), y)
+      if (cell) {
+        turned.setPixel(x, y, cell)
+      }
+    }
+  }
+  return turned
+}
+
+/** A full-body figure for story scenes, turned to face where it's looking. */
+export function paintFigure(
+  appearance: Appearance,
+  pose: Pose,
+  features: CharacterFeatures = {},
+  face: Face = RESTING_FACE,
+  facing: StageFacing = 'front',
+  detail = 1,
+): PixelGrid {
+  const front = paintFrontFigure(appearance, pose, features, face, detail)
+  if (facing === 'front') {
+    return front
+  }
+  const neck = FIGURE_HEADROOM + BODY_TOP - 1 + (pose === 'kneel' ? KNEEL_DROP : 0)
+  // Facing left is the exact mirror image of facing right.
+  return facing === 'right' ? turnRight(front, neck) : mirrored(turnRight(front, neck))
+}
+
+/** The soft plum outline round every story figure. */
+const FIGURE_OUTLINE = '#4a3656'
+
+/** Lifts a colour toward a soft pastel: a little less saturated and a little lighter. */
+function soften(color: string): string {
+  const channels = [1, 3, 5].map((start) => parseInt(color.slice(start, start + 2), 16))
+  const average = (channels[0] + channels[1] + channels[2]) / 3
+  return `#${channels
+    .map((channel) => average + (channel - average) * 0.85)
+    .map((channel) => Math.round(channel + (255 - channel) * 0.14))
+    .map((channel) => channel.toString(16).padStart(2, '0'))
+    .join('')}`
+}
+
+/** A white glint on the darkest part of each open eye. The blind eye gets none. */
+function paintSparkles(grid: PixelGrid, face: Face, iris: Ramp, features: CharacterFeatures): void {
+  if (face.blinking || SMILING_EYES.has(face.expression)) {
+    return
+  }
+  for (const left of [10, 18]) {
+    if (left === 18 && features.blindEye) {
+      continue
+    }
+    const pupils = [iris.dark, WEATHERED_PUPIL]
+    let glint: Point | null = null
+    for (let y = 12; y <= 16 && !glint; y++) {
+      for (let x = left; x <= left + 3 && !glint; x++) {
+        if (pupils.includes(grid.get(x, y) ?? '')) {
+          glint = [x, y]
+        }
+      }
+    }
+    if (glint) {
+      grid.set(glint[0], glint[1], WHITE)
+    }
+  }
+}
+
+/** The figure facing the viewer: the same head as the portrait, on a short chibi body in its own costume, posed. */
+function paintFrontFigure(appearance: Appearance, pose: Pose, features: CharacterFeatures, face: Face, detail: number): PixelGrid {
+  const grid = new PixelGrid(FIGURE_WIDTH, WORK_HEIGHT, detail)
   const { skin, hair, cloth, iris } = heroPalette(appearance)
-  const clothes = figureClothes(appearance, cloth)
-  const [leftArm, rightArm] = ARMS[pose]
+  const costume = features.costume ?? OUTFIT_COSTUMES[appearance.outfit]
+  const dress = costumeArms(costume, cloth, skin)
+  const [leftArm, rightArm] = armsFor(pose, Boolean(features.broad))
+  const thickness = features.broad ? 3 : 2
 
   paintBehind(grid, appearance, hair, cloth)
-  if (appearance.outfit === 'cloak') {
-    // The cape hangs behind the body, nearly to the heels.
-    grid.polygon([[8, 22], [23, 22], [26, 50], [5, 50]], litFromLeft({ light: cloth.base, base: cloth.dark, dark: shade(cloth.dark, -0.3) }, MID, 10))
-  }
-  grid.rect(14, 19, 17, 23, skin.dark)
+  paintCostumeBehind(grid, costume, cloth)
+  grid.rect(14, 19, 17, BODY_TOP + 1, skin.dark)
+  paintCostume(grid, costume, cloth, skin, STANCES[pose] ?? 'together')
 
-  if (clothes.robe) {
-    grid.polygon([[10, 22], [21, 22], [25, 53], [6, 53]], litFromLeft(clothes.torso, MID, 10))
-    grid.rect(7, 52, 24, 53, GOLD_DARK)
-    grid.line(MID, 26, MID, 51, cloth.dark)
-    grid.rect(9, 54, 12, 55, LEATHER.dark)
-    grid.rect(19, 54, 22, 55, LEATHER.dark)
-  } else {
-    for (const [left, right] of [[11, 14], [17, 20]] as const) {
-      grid.rect(left, 36, right, 50, litFromLeft(clothes.legs, (left + right) / 2, 2))
-      grid.rect(left, 50, right + (left < MID ? 0 : 1), 54, (_x, y) => (y === 50 ? '#3a2a1e' : '#2a2018'))
-      grid.rect(left - (left < MID ? 1 : 0), 54, right + (left < MID ? 0 : 1), 55, '#1e160f')
+  const paintArms = (onlyRaised: boolean) => {
+    for (const arm of [leftArm, rightArm]) {
+      const [handX, handY] = arm[2]
+      if (onlyRaised && handY > BODY_TOP) {
+        continue
+      }
+      limb(grid, arm, dress.sleeve, thickness)
+      if (dress.cuff) {
+        const [elbowX, elbowY] = arm[1]
+        const cuffX = Math.round(elbowX + (handX - elbowX) * 0.6)
+        const cuffY = Math.round(elbowY + (handY - elbowY) * 0.6)
+        grid.rect(cuffX - 1, cuffY - 1, cuffX + thickness, cuffY, (x, y) => (tones(dress.sleeve).includes(grid.get(x, y) ?? '') ? (dress.cuff ?? null) : null))
+      }
+      const hand = dress.glove ?? skin.base
+      grid.rect(handX, handY, handX + thickness - 1, handY + 1, (x) => (x === handX ? shade(hand, 0.15) : hand))
     }
   }
-  grid.rect(features.broad ? 9 : 10, 22, features.broad ? 22 : 21, 35, litFromLeft(clothes.torso, MID, 6))
-  grid.rect(10, 34, 21, 35, appearance.outfit === 'robe' ? GOLD : LEATHER.dark)
-  grid.set(15, 34, GOLD)
-  if (appearance.outfit === 'armor') {
-    grid.rect(13, 24, 18, 39, cloth.base)
-    for (const [x, y] of [[15, 26], [16, 26], [14, 27], [15, 27], [16, 27], [17, 27], [15, 28], [16, 28]] as const) {
-      grid.set(x, y, GOLD)
-    }
-  }
-  if (appearance.outfit === 'black-plate') {
-    for (const [x, y] of [[12, 26], [19, 29], [13, 31], [18, 24]] as const) {
-      grid.set(x, y, EMBER)
-    }
-  }
-  if (appearance.outfit === 'cloak') {
-    grid.rect(15, 22, 16, 23, GOLD)
-  }
-  if (appearance.outfit === 'armor' || appearance.outfit === 'black-plate') {
-    const metal = appearance.outfit === 'armor' ? STEEL : BLACK_STEEL
-    grid.ellipse(9, 24, 3.6, 2.6, (_x, y) => (y < 24 ? metal.light : metal.base))
-    grid.ellipse(22, 24, 3.6, 2.6, (_x, y) => (y < 24 ? metal.base : metal.dark))
-  }
-
-  for (const arm of [leftArm, rightArm]) {
-    limb(grid, arm, clothes.sleeve)
-    const [handX, handY] = arm[2]
-    grid.ellipse(handX + 0.5, handY + 0.5, 1.7, 1.7, (x) => (x <= handX ? skin.light : skin.base))
-  }
+  paintArms(false)
+  paintCostumeOverArms(grid, costume, {
+    left: leftArm[2][0] === LEFT_DOWN[2][0] && leftArm[2][1] === LEFT_DOWN[2][1],
+    right: rightArm[2][1] === RIGHT_DOWN[2][1] && Math.abs(rightArm[2][0] - RIGHT_DOWN[2][0]) <= 1,
+  })
   if (pose === 'bound') {
-    grid.rect(13, 33, 18, 35, (x) => (x % 2 ? '#a08a5a' : '#7a6a42'))
+    grid.rect(12, 28, 19, 29, (x) => (x % 2 ? '#a08a5a' : '#7a6a42'))
   }
   figureItem(grid, appearance, pose, leftArm[2])
 
@@ -1080,9 +1075,73 @@ export function paintFigure(appearance: Appearance, pose: Pose, features: Charac
   paintRaceFeatures(grid, appearance, skin, hair, iris, 'front')
   paintHat(grid, appearance, iris, 'front')
   beardOverHelm(grid, appearance, hair, 'front')
-  paintFeatures(grid, features, skin, hair, clothes.sleeve, leftArm[2])
+  paintCostumeHead(grid, costume, tones(hair))
+  paintFeatures(grid, features, skin, hair, dress.sleeve, leftArm[2])
   const brow = features.weathered ? { color: hair.base, row: 12 } : { color: browColor(appearance, skin, hair), row: 11 }
   paintExpression(grid, face, skin, iris, brow)
-  grid.outline()
-  return grid
+  paintSparkles(grid, face, iris, features)
+  paintCostumeFace(grid, costume)
+  // Hands raised past the chin are painted again, so the hair and face don't hide them.
+  paintArms(true)
+  const handColor = dress.glove ?? skin.base
+  refineFigure(
+    grid,
+    { skin, hair, iris, lash: LASH, white: WHITE, lips: LIPS, blush: BLUSH },
+    [leftArm, rightArm].map((arm) => ({ at: arm[2], width: thickness, color: handColor })),
+    FEET,
+  )
+
+  const posed = pose === 'kneel' ? kneelDown(grid, hasLongSkirt(costume)) : grid
+  const figure = new PixelGrid(FIGURE_WIDTH, FIGURE_HEIGHT, detail)
+  for (let y = 0; y < posed.pixelHeight; y++) {
+    for (let x = 0; x < posed.pixelWidth; x++) {
+      const cell = posed.pixel(x, y)
+      if (cell) {
+        figure.setPixel(x, y + FIGURE_HEADROOM * detail, cell)
+      }
+    }
+  }
+  paintTallHat(figure, costume, topRow(grid) + FIGURE_HEADROOM + (pose === 'kneel' ? KNEEL_DROP : 0))
+  figure.cells.forEach((cell, index) => {
+    if (cell) {
+      figure.cells[index] = soften(cell)
+    }
+  })
+  figure.outline(FIGURE_OUTLINE)
+  return figure
+}
+
+/**
+ * Lowers a standing figure onto one knee: everything above the hips sinks by KNEEL_DROP, the left leg folds under with
+ * its knee on the ground, and the right leg bends with its knee raised. A long skirt simply pools on the ground.
+ */
+function kneelDown(standing: PixelGrid, longSkirt: boolean): PixelGrid {
+  const kneeling = standing.blank()
+  const detail = standing.detail
+  const legs = (x: number) => standing.get(x, HIPS + 1) ?? LEATHER.base
+  if (!longSkirt) {
+    const trousers = legs(13)
+    const boot = standing.get(12, FEET) ?? '#2a2018'
+    const top = HIPS + KNEEL_DROP
+    // The left knee rests on the ground, and its shin lies flat behind, ending in a boot heel.
+    kneeling.rect(12, top, 14, top, trousers)
+    kneeling.rect(8, top + 1, 14, FEET, (_x, y) => (y === FEET ? shade(trousers, -0.25) : trousers))
+    kneeling.rect(6, top + 1, 7, FEET, boot)
+    // The right thigh juts out to a raised knee, and the shin drops to a planted boot.
+    kneeling.rect(17, top, 22, top, shade(trousers, 0.15))
+    kneeling.rect(20, top + 1, 22, FEET - 1, trousers)
+    kneeling.rect(20, FEET, 23, FEET, boot)
+  }
+  for (let y = 0; y + KNEEL_DROP * detail < standing.pixelHeight; y++) {
+    for (let x = 0; x < standing.pixelWidth; x++) {
+      // Below the hips only the hands and what they hold come along, not the standing legs.
+      const [unitX, unitY] = [Math.floor(x / detail), Math.floor(y / detail)]
+      const standingLeg = !longSkirt && unitY >= HIPS && unitX >= 11 && unitX <= 20
+      const cell = standing.pixel(x, y)
+      if (cell && !standingLeg) {
+        kneeling.setPixel(x, y + KNEEL_DROP * detail, cell)
+      }
+    }
+  }
+  return kneeling
 }

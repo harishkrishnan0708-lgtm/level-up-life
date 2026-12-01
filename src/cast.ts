@@ -50,13 +50,28 @@ export interface Condition {
   bondBelow?: number
   stageAtLeast?: number
   romanceAtLeast?: number
+  /** The hero has learned this about them: one of CHARACTER_FACTS, such as an answer given in an earlier chapter. */
+  knows?: string
 }
 
-export const CHARACTERS: readonly Character[] = ['holt', 'brannoc', 'wick', 'mordrake', 'morwen', 'gorrak']
+export const CHARACTERS: readonly Character[] = ['holt', 'brannoc', 'wick', 'mordrake', 'morwen', 'gorrak', 'aldric', 'mags', 'ysolde', 'ione', 'tamsin', 'wren']
 
 export function newCastState(): CastState {
   const fresh = (): CharacterState => ({ standing: 'unmet', bond: 0, stage: 0, known: [], romance: 0 })
-  return { holt: fresh(), brannoc: fresh(), wick: fresh(), mordrake: fresh(), morwen: fresh(), gorrak: fresh() }
+  return {
+    holt: fresh(),
+    brannoc: fresh(),
+    wick: fresh(),
+    mordrake: fresh(),
+    morwen: fresh(),
+    gorrak: fresh(),
+    aldric: fresh(),
+    mags: fresh(),
+    ysolde: fresh(),
+    ione: fresh(),
+    tamsin: fresh(),
+    wren: fresh(),
+  }
 }
 
 export function develop(cast: CastState, change: Development): CastState {
@@ -81,7 +96,8 @@ export function meets(condition: Condition, cast: CastState): boolean {
     (condition.bondAtLeast === undefined || bond >= condition.bondAtLeast) &&
     (condition.bondBelow === undefined || bond < condition.bondBelow) &&
     (condition.stageAtLeast === undefined || stage >= condition.stageAtLeast) &&
-    (condition.romanceAtLeast === undefined || cast[condition.who].romance >= condition.romanceAtLeast)
+    (condition.romanceAtLeast === undefined || cast[condition.who].romance >= condition.romanceAtLeast) &&
+    (condition.knows === undefined || cast[condition.who].known.includes(condition.knows))
   )
 }
 
@@ -111,6 +127,39 @@ export const CHARACTER_FACTS: Record<string, { who: Character; text: string }> =
   'holt-walks': { who: 'holt', text: 'Goes walking at night “to check the sentries,” away from the sentry lines.' },
   'brannoc-mark': { who: 'brannoc', text: 'Found a tiny moth on the old king’s last coin, under the king’s ear. Even the old king was paid by the Moth.' },
   'brannoc-debt-paid': { who: 'brannoc', text: 'Led the Salt Road Company, and fed the Moth a false report to repay what he owed you.' },
+  'brannoc-coin-struck': { who: 'brannoc', text: 'The old king’s last coin was struck in the Moth’s mint, in the burning mountain.' },
+  'holt-question': { who: 'holt', text: 'Asked what you would do to get back someone you loved who was taken. Strictly hypothetical, he said.' },
+  'holt-answer-anything': { who: 'holt', text: 'When he asked, you told him you would do anything to get them back, whatever it cost.' },
+  'holt-answer-law': { who: 'holt', text: 'When he asked, you told him you would do only what the law allows, even for someone you loved.' },
+  'holt-answer-friends': { who: 'holt', text: 'When he asked, you told him you would ask your friends, and get them back together.' },
+  'holt-wren': { who: 'holt', text: 'Opened your gate to the Moth’s raiders. Three hundred days ago the Moth’s people took his grandson, Wren, who is nine.' },
+  'holt-counter': { who: 'holt', text: 'Was “the Counter” in the Moth’s ledger. Every number he counted for you, he counted for the Moth too.' },
+  'holt-forgiven': { who: 'holt', text: 'You forgave him by the open gate, and swore to get Wren back together.' },
+  'holt-double': { who: 'holt', text: 'You kept his secret, and made him send the Moth false numbers.' },
+  'holt-exiled': { who: 'holt', text: 'You stripped him of his rank and sent him away.' },
+  'holt-chained': { who: 'holt', text: 'You put him in chains for opening your gate.' },
+  'wren-bird': { who: 'wren', text: 'Holt’s grandson, nine years old. Whittled a little wooden bird in his cell, for his grandpa, just like the one Holt carries.' },
+  'morwen-fair': { who: 'morwen', text: 'Went to the Harvest Fair with you.' },
+  'brannoc-fair': { who: 'brannoc', text: 'Went to the Harvest Fair with you.' },
+  'tamsin-fair': { who: 'tamsin', text: 'Went to the Harvest Fair with you.' },
+  'wick-moth': { who: 'wick', text: 'Was the Moth all along: the friendly merchant who armed every side, and sold the light.' },
+  'wick-hand': { who: 'wick', text: 'Wrote every one of the Moth’s letters in the same neat hand as the price cards on his stall.' },
+  'wren-watch': { who: 'wren', text: 'You left two of yours on the stair under the town where he was kept, to see who came down.' },
+  'wren-seal': { who: 'wren', text: 'You sealed the tunnels where he was kept, and brought him up into the sky.' },
+  'wren-burn': { who: 'wren', text: 'You burned the everlasting oil in the tunnels where he was kept. The market cobbles stayed warm for a week.' },
+  'wren-visitor': { who: 'wren', text: 'Says the man who visited him wore gloves, even indoors, and always brought toffee.' },
+  'holt-north-gate': { who: 'holt', text: 'Asked to take the north gate himself once you’re home. Says he sleeps badly anyway.' },
+  'holt-three-hundred': { who: 'holt', text: 'Counted out loud to three hundred, then said it was days. Days since what, he wouldn’t say.' },
+  'holt-shorthand': { who: 'holt', text: 'Called a line in the Moth’s ledger “some clerk’s shorthand,” and took the page.' },
+  'mordrake-gate-letter': { who: 'mordrake', text: 'A moth letter meant for him says your own gate is “already mine.”' },
+  'aldric-debts': { who: 'aldric', text: 'Lost House Varn’s last lands to a soft-spoken moneylender in fine gloves.' },
+  'mags-orphans': { who: 'mags', text: 'Took in street children and taught them to pick pockets. Called it an education.' },
+  'ysolde-gift': { who: 'ysolde', text: 'Washed other people’s linen to keep you fed, and never once told you to hide your magic.' },
+  'ione-voice': { who: 'ione', text: 'A priestess of the Old Gods, who says a fallen god whispered your name before you were born.' },
+  'tamsin-healer': { who: 'tamsin', text: 'The army’s healer. Stitches anyone up, and tells them exactly how stupid they were while she does it.' },
+  'tamsin-mother': { who: 'tamsin', text: 'Learned healing from her mother, who never once lost her temper or a patient.' },
+  'tamsin-stars': { who: 'tamsin', text: 'Names the stars after the soldiers she couldn’t save, so somebody still says their names.' },
+  'holt-sponsor': { who: 'holt', text: 'Caught you picking his pocket as a child, and sponsored you into the Academia Imperatorius instead of turning you in.' },
   'brannoc-coin-sold': { who: 'brannoc', text: 'A soft-voiced trader bought his coin from the hangman, and paid in fresh gold.' },
 }
 
@@ -121,6 +170,12 @@ export const SPEAKER_NAMES: Record<Exclude<Speaker, 'narrator' | 'hero'>, string
   mordrake: 'Baron Mordrake',
   morwen: 'Morwen',
   gorrak: 'Gorrak',
+  aldric: 'Lord Aldric Varn',
+  mags: 'Old Mags',
+  ysolde: 'Gran Ysolde',
+  ione: 'Sister Ione',
+  tamsin: 'Tamsin',
+  wren: 'Wren',
 }
 
 /** The faces of the people the hero meets, drawn with the same parts as heroes. Wick has his own portrait. */
@@ -143,7 +198,7 @@ const BASE_LOOKS: Record<DrawnCharacter, Appearance> = {
     hairColor: 'black',
     eyes: 'amber',
     outfit: 'cloak',
-    outfitColor: 'onyx',
+    outfitColor: 'midnight',
     hat: 'none',
     heldItem: 'none',
   },
@@ -169,6 +224,72 @@ const BASE_LOOKS: Record<DrawnCharacter, Appearance> = {
     hat: 'none',
     heldItem: 'none',
   },
+  aldric: {
+    race: 'human',
+    skin: 'fair',
+    hairStyle: 'short',
+    hairColor: 'brown',
+    eyes: 'blue',
+    outfit: 'robe',
+    outfitColor: 'plum',
+    hat: 'none',
+    heldItem: 'none',
+  },
+  mags: {
+    race: 'human',
+    skin: 'tan',
+    hairStyle: 'long',
+    hairColor: 'silver',
+    eyes: 'green',
+    outfit: 'robe',
+    outfitColor: 'onyx',
+    hat: 'none',
+    heldItem: 'none',
+  },
+  ysolde: {
+    race: 'human',
+    skin: 'brown',
+    hairStyle: 'long',
+    hairColor: 'silver',
+    eyes: 'brown',
+    outfit: 'robe',
+    outfitColor: 'bone',
+    hat: 'none',
+    heldItem: 'none',
+  },
+  ione: {
+    race: 'elf',
+    skin: 'porcelain',
+    hairStyle: 'long',
+    hairColor: 'blond',
+    eyes: 'amber',
+    outfit: 'robe',
+    outfitColor: 'bone',
+    hat: 'none',
+    heldItem: 'staff',
+  },  tamsin: {
+    race: 'human',
+    skin: 'olive',
+    hairStyle: 'long',
+    hairColor: 'auburn',
+    eyes: 'green',
+    outfit: 'robe',
+    outfitColor: 'forest',
+    hat: 'none',
+    heldItem: 'none',
+  },  wren: {
+    race: 'human',
+    skin: 'tan',
+    hairStyle: 'short',
+    hairColor: 'brown',
+    eyes: 'brown',
+    outfit: 'robe',
+    outfitColor: 'bone',
+    hat: 'none',
+    heldItem: 'none',
+  },
+
+
   gorrak: {
     race: 'orc',
     skin: 'orc',
@@ -191,11 +312,17 @@ const BASE_LOOKS: Record<DrawnCharacter, Appearance> = {
  * Gorrak: a huge, booming orc warlord who talks about himself as Gorrak and laughs loudest when he's losing.
  */
 const BASE_FEATURES: Record<DrawnCharacter, CharacterFeatures> = {
-  holt: { weathered: true, blindEye: true, moustache: true, pipe: true, broad: true, carving: true },
-  brannoc: { missingEar: true, stubble: true, eyeBags: true, worn: true, bandage: true, patched: true },
-  mordrake: { weathered: true, beard: true, furMantle: true, broad: true },
-  morwen: { soot: true },
-  gorrak: { broad: true, warPaint: true, greatAxe: true },
+  holt: { weathered: true, blindEye: true, moustache: true, pipe: true, broad: true, carving: true, costume: 'sergeant' },
+  brannoc: { missingEar: true, stubble: true, eyeBags: true, worn: true, bandage: true, patched: true, costume: 'bandit' },
+  mordrake: { weathered: true, beard: true, broad: true, costume: 'baron' },
+  morwen: { soot: true, costume: 'witch' },
+  gorrak: { broad: true, warPaint: true, greatAxe: true, costume: 'warlord' },
+  aldric: { stubble: true, eyeBags: true, worn: true, patched: true, costume: 'fallen-noble' },
+  mags: { weathered: true, costume: 'matron' },
+  ysolde: { weathered: true, costume: 'grandmother' },
+  ione: { costume: 'priestess' },
+  tamsin: { costume: 'healer' },
+  wren: { costume: 'ward' },
 }
 
 /**

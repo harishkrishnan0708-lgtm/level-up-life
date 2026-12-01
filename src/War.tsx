@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import Chronicle from './Chronicle'
 import FriendRaids from './FriendRaids'
 import type { ChangeInventory } from './FriendTrades'
 import type { KingdomSnapshot } from './pvp'
+import type { OriginId } from './story'
 import Emblem from './Emblem'
 import './War.css'
 import { paintCrest } from './crestSprites'
@@ -30,7 +31,15 @@ function CrestSprite({ rivalId }: { rivalId: string }) {
 }
 
 /** What a new hero sees on the War tab before it opens: what's coming, and how close they are. */
-function WarLocked({ hero, onRaidFriend, onInventory }: { hero: Hero; onRaidFriend: (ownerUid: string, kingdom: KingdomSnapshot) => void; onInventory: ChangeInventory }) {
+interface WarLockedProps {
+  hero: Hero
+  onRaidFriend: (ownerUid: string, kingdom: KingdomSnapshot) => void
+  onInventory: ChangeInventory
+  /** The Prologue, readable from the very first day. */
+  story: ReactNode
+}
+
+function WarLocked({ hero, onRaidFriend, onInventory, story }: WarLockedProps) {
   const { earned, needed } = warUnlockProgress(hero.game)
   return (
     <div className="war">
@@ -53,6 +62,7 @@ function WarLocked({ hero, onRaidFriend, onInventory }: { hero: Hero; onRaidFrie
           {earned} / {needed} XP · {needed - earned} XP to go
         </p>
       </section>
+      {story}
       <FriendRaids hero={hero} readiness={null} onRaid={onRaidFriend} onInventory={onInventory} />
     </div>
   )
@@ -75,6 +85,7 @@ interface WarProps {
   onLeaveSiege: () => void
   onStoryChoice: (chapterId: string, optionId: string) => void
   onChapterRead: (chapterId: string) => void
+  onChooseOrigin: (origin: OriginId) => void
 }
 
 function War({
@@ -92,6 +103,7 @@ function War({
   onLeaveSiege,
   onStoryChoice,
   onChapterRead,
+  onChooseOrigin,
 }: WarProps) {
   const [rivalToConfirm, setRivalToConfirm] = useState<Rival | null>(null)
   const readiness = raidReadiness(hero.game, hero.war, today, testLuck, hero.plan)
@@ -102,7 +114,14 @@ function War({
   const engines = startingEngines(hero.holdings)
 
   if (!warUnlocked(hero.game, hero.war)) {
-    return <WarLocked hero={hero} onRaidFriend={onRaidFriend} onInventory={onInventory} />
+    return (
+      <WarLocked
+        hero={hero}
+        onRaidFriend={onRaidFriend}
+        onInventory={onInventory}
+        story={<Chronicle hero={hero} onChoose={onStoryChoice} onFinish={onChapterRead} onRetakeFort={onStartPractice} onChooseOrigin={onChooseOrigin} prologueOnly />}
+      />
+    )
   }
 
   if (hero.war.activeSiege) {
@@ -176,7 +195,7 @@ function War({
         {readiness === 'already-raided' && <p>Your army rests after today’s siege. March again tomorrow.</p>}
       </section>
 
-      <Chronicle hero={hero} onChoose={onStoryChoice} onFinish={onChapterRead} onRetakeFort={onStartPractice} />
+      <Chronicle hero={hero} onChoose={onStoryChoice} onFinish={onChapterRead} onRetakeFort={onStartPractice} onChooseOrigin={onChooseOrigin} />
 
       <FriendRaids hero={hero} readiness={readiness} onRaid={onRaidFriend} onInventory={onInventory} />
 

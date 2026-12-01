@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import './Kingdom.css'
+import HeroRoom from './HeroRoom'
 import ItemSprite from './ItemSprite'
 import type { Hero } from './hero'
 import { FOOD_STORE_LIMIT, KINGDOM_SIZE, KINGDOM_TILE_COUNT, buildingBonuses, foodReady, placedBuildings, type PlacedBuilding } from './wares'
@@ -12,9 +13,44 @@ interface KingdomProps {
   today: string
   onVisitMerchant: () => void
   onCollectFood: () => void
+  onBuyFurniture: (furnitureId: string) => void
+  onPlaceFurniture: (furnitureId: string, roomId: string, spot: string) => void
+  onStoreFurniture: (furnitureId: string) => void
+  onBuildRoom: (roomId: string) => void
 }
 
-function Kingdom({ hero, today, onVisitMerchant, onCollectFood }: KingdomProps) {
+function Kingdom(props: KingdomProps) {
+  const [view, setView] = useState<'map' | 'room'>('map')
+  return (
+    <div className="kingdom">
+      <div className="view-switch" role="group" aria-label="Kingdom or your room">
+        {(
+          [
+            ['map', 'Kingdom'],
+            ['room', 'My room'],
+          ] as const
+        ).map(([id, label]) => (
+          <button key={id} type="button" className={`view-choice${view === id ? ' chosen' : ''}`} aria-pressed={view === id} onClick={() => setView(id)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {view === 'map' ? (
+        <KingdomMap {...props} />
+      ) : (
+        <HeroRoom
+          hero={props.hero}
+          onBuy={props.onBuyFurniture}
+          onPlace={props.onPlaceFurniture}
+          onStore={props.onStoreFurniture}
+          onBuildRoom={props.onBuildRoom}
+        />
+      )}
+    </div>
+  )
+}
+
+function KingdomMap({ hero, today, onVisitMerchant, onCollectFood }: KingdomProps) {
   const [selected, setSelected] = useState<PlacedBuilding | null>(null)
   const buildings = placedBuildings(hero.holdings)
   const byTile = new Map(buildings.map((building) => [building.tile.join(','), building]))
@@ -22,7 +58,7 @@ function Kingdom({ hero, today, onVisitMerchant, onCollectFood }: KingdomProps) 
   const food = foodReady(hero.holdings, hero.streak.history, today)
 
   return (
-    <div className="kingdom">
+    <div className="kingdom-map-view">
       <header className="kingdom-header">
         <h2>{hero.name}'s Kingdom</h2>
         <p className="kingdom-stats">
