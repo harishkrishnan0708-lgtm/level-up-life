@@ -8,10 +8,13 @@ import {
   editCustomQuest,
   isPerfectDay,
   newQuestPlan,
+  QUEST_NOTE_MAX_LENGTH,
   questDays,
+  questNote,
   questsOn,
   removeCustomQuest,
   sanitizeQuestPlan,
+  setQuestNote,
   toggleQuestDay,
   weekdayOf,
   type QuestPlan,
@@ -113,5 +116,47 @@ describe('changing quests of your own', () => {
     const done = toggleQuest(newGame('2026-11-05'), 'custom-2', 'mage', 1, quests)
     const cheaper = allQuests(editCustomQuest(twoQuests, 'custom-2', { ...swim, size: 'small' }))
     expect(toggleQuest(done, 'custom-2', 'mage', 1, cheaper).coins).toBe(0)
+  })
+})
+
+describe('notes for each day', () => {
+  const chestDay = setQuestNote(newQuestPlan(), 'lift', 1, 'Chest day')
+
+  it('show only on the day they were written for', () => {
+    expect(questNote(chestDay, 'lift', weekdayOf(MONDAY))).toBe('Chest day')
+    expect(questNote(chestDay, 'lift', 2)).toBe('')
+    expect(questNote(chestDay, 'sports', 1)).toBe('')
+  })
+
+  it('stay hidden while their quest is off that day, and come back when it is on again', () => {
+    const offMondays = toggleQuestDay(chestDay, 'lift', 1)
+    expect(questNote(offMondays, 'lift', 1)).toBe('')
+    expect(questNote(toggleQuestDay(offMondays, 'lift', 1), 'lift', 1)).toBe('Chest day')
+  })
+
+  it('are removed when cleared, and kept short', () => {
+    expect(setQuestNote(chestDay, 'lift', 1, '   ').notes).toEqual({})
+    expect(setQuestNote(chestDay, 'lift', 3, 'x'.repeat(100)).notes.lift?.[3]).toHaveLength(QUEST_NOTE_MAX_LENGTH)
+  })
+
+  it('go with a quest of your own when it is removed', () => {
+    const withRead = addCustomQuest(newQuestPlan(), { name: 'Read', category: 'healthy', size: 'small' })
+    expect(removeCustomQuest(setQuestNote(withRead, 'custom-1', 1, 'Chapter 3'), 'custom-1').notes).toEqual({})
+  })
+
+  it('survive closing and reopening the app', () => {
+    const store = new Map<string, string>()
+    const storage = { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => void store.set(key, value) }
+    const plan = { ...setQuestNote(chestDay, 'lift', 4, 'Leg day'), scheduled: true }
+    let roster = addHero(EMPTY_ROSTER, { ...newHeroDraft(), name: 'Harish' }, newGame(MONDAY))
+    roster = setHeroProgress(roster, activeHero(roster)!.id, { plan })
+    saveRoster(storage, roster)
+    expect(activeHero(loadRoster(storage, MONDAY))!.plan.notes).toEqual({ lift: { 1: 'Chest day', 4: 'Leg day' } })
+  })
+
+  it('drop anything in a saved plan that is not a real quest, day, and note', () => {
+    const notes = { lift: { 1: '  Chest day  ', 9: 'Nope', 2: 42 }, ghost: { 1: 'Boo' } }
+    expect(sanitizeQuestPlan({ notes }).notes).toEqual({ lift: { 1: 'Chest day' } })
+    expect(sanitizeQuestPlan({}).notes).toEqual({})
   })
 })

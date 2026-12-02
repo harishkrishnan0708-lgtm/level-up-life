@@ -4,7 +4,7 @@ import EggIcon from './EggIcon'
 import { displayName, raceAndClass, type Hero } from './hero'
 import { petById, petXpMultiplier, type EggRules } from './pets'
 import Portrait from './Portrait'
-import { WEEK, questsOn, weekdayOf } from './questPlan'
+import { WEEK, questNote, questsOn, weekdayOf } from './questPlan'
 import { currentStreak, questsNeeded } from './streak'
 import StreakFlame from './StreakFlame'
 import { questBuildingBonus } from './wares'
@@ -154,12 +154,14 @@ function QuestBoard({ hero, potionMultiplier, eggRules, onQuestTap, onOpenPets, 
               const petMultiplier = petXpMultiplier(pets, quest.category)
               const buildingBonus = questBuildingBonus(hero.holdings, quest.id)
               const xp = Math.round(questXp(quest, hero.heroClass) * potionMultiplier * petMultiplier)
+              const note = questNote(hero.plan, quest.id, weekdayOf(game.day))
               return (
                 <li key={quest.id}>
                   <button type="button" className={`quest${done ? ' done' : ''}`} aria-pressed={done} data-sfx onClick={() => onQuestTap(quest)}>
                     <span className="quest-text">
                       <span className="quest-trial">{quest.trial}</span>
                       <span className="quest-name">{quest.name}</span>
+                      {note && <span className="quest-note">{note}</span>}
                       <span className="quest-reward">
                         {done ? 'Done! Tap to undo' : `+${xp} XP · +${quest.coins + (buildingBonus?.coins ?? 0)} coins`}
                         {bonus && !done && <span className="bonus-tag">{classInfo.name} bonus</span>}

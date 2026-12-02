@@ -612,7 +612,13 @@ function App() {
     return (
       <main className="app">
         {saveWarning}
-        <QuestPlanner key={hero.id} initialPlan={hero.plan} onSave={handleSavePlan} onCancel={() => showScreen({ kind: 'main' })} />
+        <QuestPlanner
+          key={hero.id}
+          initialPlan={hero.plan}
+          onSave={handleSavePlan}
+          onCancel={() => showScreen({ kind: 'main' })}
+          today={today}
+        />
       </main>
     )
   }

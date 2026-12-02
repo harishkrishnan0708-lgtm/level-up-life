@@ -77,6 +77,51 @@
     inset -2px -2px 0 rgb(0 0 0 / 0.25);
 }
 
+.note-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin: 10px 0;
+}
+
+.note-day {
+  position: relative;
+  min-height: 40px;
+  padding: 0;
+  border: 2px solid var(--border);
+  background: var(--surface-raised);
+  font-size: 14px;
+}
+
+.note-day.chosen {
+  border-color: var(--ember);
+  color: var(--ember);
+}
+
+/* A small dot marks the days that already have a note, so the week's plan is visible at a glance. */
+.note-day.has-notes::after {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  background: var(--ember);
+}
+
+.note-fields {
+  display: grid;
+  gap: 10px;
+}
+
+.note-field {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
 .quest-form {
   display: grid;
   gap: 10px;

@@ -19,6 +19,7 @@ const EVERY_DAY: readonly Weekday[] = [0, 1, 2, 3, 4, 5, 6]
 /** Room for a few quests of your own, so rewards (and raids) stay balanced. */
 export const MAX_CUSTOM_QUESTS = 3
 export const QUEST_NAME_MAX_LENGTH = 40
+export const QUEST_NOTE_MAX_LENGTH = 30
 
 export const REWARD_SIZES = {
   small: { label: 'Small', xp: 15, coins: 5 },
@@ -32,12 +33,14 @@ export interface QuestPlan {
   /** The days each quest is on, by quest id. A quest with no entry is on every day. */
   days: Record<string, Weekday[]>
   custom: Quest[]
+  /** What a quest means on a given day, like "Chest day" on Monday's lift, by quest id and then weekday. */
+  notes: Record<string, Partial<Record<Weekday, string>>>
   /** Whether the hero has set up their week yet. */
   scheduled: boolean
 }
 
 export function newQuestPlan(): QuestPlan {
-  return { days: {}, custom: [], scheduled: false }
+  return { days: {}, custom: [], notes: {}, scheduled: false }
 }
 
 export function allQuests(plan: QuestPlan): Quest[] {
@@ -64,6 +67,20 @@ export function questsOn(plan: QuestPlan, day: string): Quest[] {
 export function isPerfectDay(game: GameState, plan: QuestPlan): boolean {
   const todays = questsOn(plan, game.day)
   return todays.length > 0 && todays.every((quest) => game.completedQuestIds.includes(quest.id))
+}
+
+/** The hero's note for a quest on a weekday, or an empty string; a day the quest is off has no note to show. */
+export function questNote(plan: QuestPlan, questId: string, weekday: Weekday): string {
+  return questDays(plan, questId).includes(weekday) ? (plan.notes[questId]?.[weekday]?.trim() ?? '') : ''
+}
+
+/** Sets a quest's note for a weekday, kept as typed (up to the length limit); a blank note is removed. */
+export function setQuestNote(plan: QuestPlan, questId: string, weekday: Weekday, note: string): QuestPlan {
+  const { [weekday]: _old, ...others } = plan.notes[questId] ?? {}
+  const kept = note.slice(0, QUEST_NOTE_MAX_LENGTH)
+  const forQuest: Partial<Record<Weekday, string>> = kept.trim() ? { ...others, [weekday]: kept } : others
+  const { [questId]: _quest, ...notes } = plan.notes
+  return { ...plan, notes: Object.keys(forQuest).length > 0 ? { ...notes, [questId]: forQuest } : notes }
 }
 
 export function toggleQuestDay(plan: QuestPlan, questId: string, weekday: Weekday): QuestPlan {
@@ -132,7 +149,8 @@ export function editCustomQuest(plan: QuestPlan, questId: string, quest: NewQues
 /** Removes a quest of the hero's own from every day. The built-in quests can't be removed, only scheduled off. */
 export function removeCustomQuest(plan: QuestPlan, questId: string): QuestPlan {
   const { [questId]: _removed, ...days } = plan.days
-  return { ...plan, custom: plan.custom.filter(({ id }) => id !== questId), days }
+  const { [questId]: _removedNotes, ...notes } = plan.notes
+  return { ...plan, custom: plan.custom.filter(({ id }) => id !== questId), days, notes }
 }
 
 function isWeekday(value: unknown): value is Weekday {
@@ -164,5 +182,18 @@ export function sanitizeQuestPlan(value: unknown): QuestPlan {
       }
     }
   }
-  return { ...plan, days, scheduled: saved.scheduled === true }
+  plan = { ...plan, days }
+  if (typeof saved.notes === 'object' && saved.notes !== null) {
+    for (const [questId, byDay] of Object.entries(saved.notes)) {
+      if (known.has(questId) && typeof byDay === 'object' && byDay !== null) {
+        for (const [day, note] of Object.entries(byDay)) {
+          const weekday = Number(day)
+          if (isWeekday(weekday) && typeof note === 'string') {
+            plan = setQuestNote(plan, questId, weekday, note.trim())
+          }
+        }
+      }
+    }
+  }
+  return { ...plan, scheduled: saved.scheduled === true }
 }

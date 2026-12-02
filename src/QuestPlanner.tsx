@@ -4,6 +4,7 @@ import type { Quest, QuestCategory } from './game'
 import {
   MAX_CUSTOM_QUESTS,
   QUEST_NAME_MAX_LENGTH,
+  QUEST_NOTE_MAX_LENGTH,
   REWARD_SIZES,
   WEEK,
   addCustomQuest,
@@ -12,21 +13,27 @@ import {
   removeCustomQuest,
   rewardSizeOf,
   questDays,
+  setQuestNote,
   toggleQuestDay,
   validateQuestName,
+  weekdayOf,
   type QuestPlan,
   type RewardSize,
+  type Weekday,
 } from './questPlan'
 
 interface QuestPlannerProps {
   initialPlan: QuestPlan
   onSave: (plan: QuestPlan) => void
   onCancel: () => void
+  /** Today's date, so the day notes open on today. */
+  today: string
 }
 
 /** Sets which days each quest is on, and adds quests of the hero's own. */
-function QuestPlanner({ initialPlan, onSave, onCancel }: QuestPlannerProps) {
+function QuestPlanner({ initialPlan, onSave, onCancel, today }: QuestPlannerProps) {
   const [plan, setPlan] = useState(initialPlan)
+  const [noteDay, setNoteDay] = useState<Weekday>(() => weekdayOf(today))
   const [name, setName] = useState('')
   const [category, setCategory] = useState<QuestCategory>('exercise')
   const [size, setSize] = useState<RewardSize>('medium')
@@ -35,6 +42,8 @@ function QuestPlanner({ initialPlan, onSave, onCancel }: QuestPlannerProps) {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [confirmingRemove, setConfirmingRemove] = useState<string | null>(null)
   const roomLeft = MAX_CUSTOM_QUESTS - plan.custom.length
+  const noteDayName = WEEK.find(({ day }) => day === noteDay)?.name
+  const questsOnNoteDay = allQuests(plan).filter((quest) => questDays(plan, quest.id).includes(noteDay))
 
   function resetForm() {
     setEditingId(null)
@@ -109,6 +118,47 @@ function QuestPlanner({ initialPlan, onSave, onCancel }: QuestPlannerProps) {
             </div>
           ))}
         </div>
+      </section>
+
+      <section className="planner-card" aria-labelledby="day-notes-heading">
+        <h2 id="day-notes-heading">Notes for each day</h2>
+        <p className="planner-hint">Say what a quest means that day, like “Chest day” for Monday’s lift. It shows on the quest that day.</p>
+        <div className="note-days" role="tablist" aria-label="Day to write notes for">
+          {WEEK.map(({ day, letter, name: dayName }) => {
+            const hasNotes = allQuests(plan).some((quest) => plan.notes[quest.id]?.[day])
+            return (
+              <button
+                key={day}
+                type="button"
+                role="tab"
+                className={`note-day${noteDay === day ? ' chosen' : ''}${hasNotes ? ' has-notes' : ''}`}
+                aria-selected={noteDay === day}
+                aria-label={hasNotes ? `${dayName}, has notes` : dayName}
+                onClick={() => setNoteDay(day)}
+              >
+                {letter}
+              </button>
+            )
+          })}
+        </div>
+        {questsOnNoteDay.length === 0 ? (
+          <p className="planner-hint">{noteDayName} is a rest day. Turn a quest on for it above to add a note.</p>
+        ) : (
+          <div className="note-fields" role="tabpanel" aria-label={`Notes for ${noteDayName}`}>
+            {questsOnNoteDay.map((quest) => (
+              <label key={quest.id} className="note-field">
+                <span>{quest.name}</span>
+                <input
+                  className="text-input"
+                  value={plan.notes[quest.id]?.[noteDay] ?? ''}
+                  maxLength={QUEST_NOTE_MAX_LENGTH}
+                  placeholder={`Note for ${noteDayName}`}
+                  onChange={(event) => setPlan(setQuestNote(plan, quest.id, noteDay, event.target.value))}
+                />
+              </label>
+            ))}
+          </div>
+        )}
       </section>
 
       <section className="planner-card">

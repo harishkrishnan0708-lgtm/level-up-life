@@ -265,6 +265,12 @@
   font-size: 16px;
 }
 
+.quest-note {
+  color: var(--ember);
+  font-size: 14px;
+  font-style: italic;
+}
+
 .quest.done .quest-name {
   text-decoration: line-through;
   text-decoration-color: var(--blood-bright);
