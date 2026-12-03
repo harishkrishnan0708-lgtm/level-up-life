@@ -12,7 +12,7 @@ import type { Hero } from './hero'
 import PixelArt from './PixelArt'
 import { PRACTICE_RIVAL, WAR_UNLOCK_LEVEL, mightBreakdown, raidReadiness, rivalsInPlay, scoutAccuracy, startingEngines, totalMight, warUnlockProgress, warUnlocked, type Rival } from './raids'
 import { spoilsClue } from './clues'
-import { COACH_NAME, coachAdvice } from './coach'
+import { COACHES, coachAdvice, coachFor, type Coach } from './coach'
 import { NUMBERS_GUIDE, ORDER_GUIDE, PHASE_GUIDE, orderTabs, type OrderCategory } from './orderGuide'
 import { EVENT_TEXT, PHASES, availableActions, eventChoices, isNewOrder, siegeRival, type CoinFace, type Phase, type Siege, type SiegeAction } from './siege'
 
@@ -48,7 +48,7 @@ function WarLocked({ hero, onRaidFriend, onInventory, story }: WarLockedProps) {
         <p className="war-record">Opens at level {WAR_UNLOCK_LEVEL}</p>
       </header>
       <section className="coach-card">
-        <p className="coach-name">{COACH_NAME}</p>
+        <p className="coach-name">{COACHES.holt.name}</p>
         <p className="coach-tip">
           “Not yet, recruit. An army follows a leader who keeps their own habits first. Do your quests for a day or two, and when you
           reach level {WAR_UNLOCK_LEVEL} I’ll show you how to take a castle. That’s where your story begins.”
@@ -112,6 +112,7 @@ function War({
   const might = totalMight(mightParts)
   const accuracy = scoutAccuracy(hero.holdings)
   const engines = startingEngines(hero.holdings)
+  const coach = coachFor(hero.story)
 
   if (!warUnlocked(hero.game, hero.war)) {
     return (
@@ -129,6 +130,7 @@ function War({
       <SiegeView
         siege={hero.war.activeSiege}
         firstTime={!hero.war.beaten.includes(hero.war.activeSiege.rivalId)}
+        coach={coach}
         coins={hero.game.coins}
         onCoinCall={onCoinCall}
         onOrder={onOrder}
@@ -146,7 +148,7 @@ function War({
           <p className="war-record">Before you lead an army against a real lord, learn the ropes.</p>
         </header>
         <section className="coach-card">
-          <p className="coach-name">{COACH_NAME}</p>
+          <p className="coach-name">{COACHES.holt.name}</p>
           <p className="coach-tip">
             “So you want to take castles, do you? A siege is no brawl. It’s scouting, timing, and keeping your soldiers fed. There’s an old
             watch fort nearby, held by a few deserters, and better armed than deserters have any right to be. Let’s take it together, and I’ll talk you through every step.”
@@ -238,7 +240,7 @@ function War({
       </ul>
 
       <button type="button" className="retreat-button replay-training" onClick={onStartPractice}>
-        Replay the practice siege with {COACH_NAME}
+        Replay the practice siege with {COACHES[coach].shortName}
       </button>
 
       {rivalToConfirm && (
@@ -429,6 +431,8 @@ interface SiegeViewProps {
   siege: Siege
   /** Whether this castle has never been taken, so orders it introduces are marked new. */
   firstTime: boolean
+  /** Who coaches the practice siege. */
+  coach: Coach
   coins: number
   onCoinCall: (call: CoinFace) => void
   onOrder: (actionId: string) => void
@@ -436,9 +440,9 @@ interface SiegeViewProps {
   onLeave: () => void
 }
 
-function SiegeView({ siege, firstTime, coins, onCoinCall, onOrder, onEventChoice, onLeave }: SiegeViewProps) {
+function SiegeView({ siege, firstTime, coach, coins, onCoinCall, onOrder, onEventChoice, onLeave }: SiegeViewProps) {
   const [confirmRetreat, setConfirmRetreat] = useState(false)
-  const advice = siege.practice ? coachAdvice(siege) : null
+  const advice = siege.practice ? coachAdvice(siege, coach) : null
   const rival = siegeRival(siege)
   const { army, estimates, flags } = siege
   const phaseIndex = PHASES.findIndex((phase) => phase.id === siege.phase)
@@ -464,7 +468,7 @@ function SiegeView({ siege, firstTime, coins, onCoinCall, onOrder, onEventChoice
           <p className="siege-result-summary">{outcome.summary}</p>
           {advice && (
             <p className="coach-tip">
-              <strong>{COACH_NAME}:</strong> “{advice.tip}”
+              <strong>{COACHES[coach].shortName}:</strong> “{advice.tip}”
             </p>
           )}
           {outcome.loot > 0 && (
@@ -519,7 +523,7 @@ function SiegeView({ siege, firstTime, coins, onCoinCall, onOrder, onEventChoice
 
       {advice && (
         <section className="coach-card" aria-live="polite">
-          <p className="coach-name">{COACH_NAME}</p>
+          <p className="coach-name">{COACHES[coach].name}</p>
           {siege.coin && !siege.event && <p className="coach-phase">{PHASE_GUIDE[siege.phase]}</p>}
           <p className="coach-tip">“{advice.tip}”</p>
         </section>

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { coachAdvice } from './coach'
+import { coachAdvice, coachFor } from './coach'
 import { PRACTICE_RIVAL } from './raids'
+import { chooseOption, markRead, newStoryState } from './story'
 import { availableActions, chooseEventOption, eventChoices, startSiege, takeAction, tossCoin, type Random, type Siege } from './siege'
 
 function seeded(seed: number): Random {
@@ -61,5 +62,28 @@ describe('the practice siege coach', () => {
   it('asks for the coin toss before anything else', () => {
     const untossed = startSiege({ rival: PRACTICE_RIVAL, might: 1, accuracy: 0.6, engines: 0, practice: true }, seeded(1))
     expect(coachAdvice(untossed).tip).toMatch(/coin toss/)
+  })
+})
+
+describe('who coaches after Chapter 8', () => {
+  const afterGate = (choice: string) => markRead(chooseOption(newStoryState(), 'the-open-gate', choice), 'the-open-gate')
+
+  it('is Holt while he is still with the army', () => {
+    expect(coachFor(newStoryState())).toBe('holt')
+    expect(coachFor(afterGate('forgive'))).toBe('holt')
+    expect(coachFor(afterGate('double'))).toBe('holt')
+  })
+
+  it('is Tamsin once Holt is sent away or chained', () => {
+    expect(coachFor(afterGate('send-away'))).toBe('tamsin')
+    expect(coachFor(afterGate('chains'))).toBe('tamsin')
+  })
+
+  it('gives the same lesson in her own voice', () => {
+    const untossed = startSiege({ rival: PRACTICE_RIVAL, might: 1, accuracy: 0.6, engines: 0, practice: true }, seeded(1))
+    const tamsin = coachAdvice(untossed, 'tamsin')
+    expect(tamsin.tip).toMatch(/coin toss/)
+    expect(tamsin.tip).not.toBe(coachAdvice(untossed, 'holt').tip)
+    expect(tamsin.suggestedActionId).toBe(coachAdvice(untossed, 'holt').suggestedActionId)
   })
 })
