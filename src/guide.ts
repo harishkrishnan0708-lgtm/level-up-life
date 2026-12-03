@@ -27,12 +27,12 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
   {
     tab: 'kingdom',
     title: 'Your kingdom',
-    text: 'Every building you buy takes its place on your map. Some make your army stronger.',
+    text: 'Every building you buy takes its place on your map, and some make your army stronger. Switch to My room to furnish a home of your own.',
   },
   {
     tab: 'war',
     title: 'The war table',
-    text: 'The War opens at level 3. Then, finish all of a day’s quests and your army will march once that day. Every lord you defeat opens a chapter of the Chronicle.',
+    text: 'The War opens at level 3. Then, finish all of a day’s quests and your army will march once that day. Every lord you defeat opens a chapter of the Chronicle. Sign in to raid friends’ kingdoms and trade pets and costumes with them.',
   },
   {
     tab: 'pets',
@@ -47,7 +47,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
   {
     tab: 'quests',
     title: 'Plan your week',
-    text: 'Not every quest belongs on every day. Choose which days each one is on, and add quests of your own. Rest days never break a streak.',
+    text: 'Not every quest belongs on every day. Choose which days each one is on, note what each day is for, like “Chest day” on Monday’s lift, and add quests of your own. Rest days never break a streak.',
   },
 ]
 

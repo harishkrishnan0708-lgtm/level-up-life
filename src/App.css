@@ -662,6 +662,10 @@
   border-top: 2px dashed var(--border);
 }
 
+.replay-tour {
+  margin-top: 14px;
+}
+
 .backup h3 {
   margin: 0 0 4px;
   font-size: 16px;

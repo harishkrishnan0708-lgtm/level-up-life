@@ -767,6 +767,10 @@ function App() {
           onClose={() => setScreen({ kind: 'main' })}
           today={today}
           onRestore={handleRestore}
+          onReplayTour={() => {
+            setScreen({ kind: 'main' })
+            goToGuideStep(0)
+          }}
         />
       )}
 

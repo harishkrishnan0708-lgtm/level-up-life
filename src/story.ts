@@ -1464,7 +1464,7 @@ export const CHAPTERS: readonly Chapter[] = [
     opening: [
       {
         speaker: 'narrator',
-        text: 'The Salt Road runs white and straight across the flats. The old toll fort is yours now, and the Company’s banner lies in the dust.',
+        text: 'The Salt Road runs white and straight across the salt lake, into the setting sun. The old toll fort is yours now, and the Company’s banner lies in the dust.',
         scene: 'salt-road',
         cast: [],
       },
@@ -1508,7 +1508,7 @@ export const CHAPTERS: readonly Chapter[] = [
 
       {
         speaker: 'narrator',
-        text: 'Brannoc has been quiet all morning. He sits on a pay chest, turning his old coin over and over, a fresh moth-stamped one in his other hand.',
+        text: 'Brannoc has been quiet all day. He sits on a pay chest, turning his old coin over and over, a fresh moth-stamped one in his other hand.',
         when: { who: 'brannoc', standing: ['ally'] },
         cast: ['hero', 'brannoc', 'holt'],
       },

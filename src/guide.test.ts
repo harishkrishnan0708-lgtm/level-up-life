@@ -7,6 +7,14 @@ describe('the first-time tour', () => {
     expect(GUIDE_STEPS.at(-1)).toMatchObject({ tab: 'quests', title: 'Plan your week' })
   })
 
+  it('mentions the home, friends, trading, and day notes, each on the tab where they live', () => {
+    const textOn = (tab: string) => GUIDE_STEPS.filter((step) => step.tab === tab).map(({ text }) => text).join(' ')
+    expect(textOn('kingdom')).toMatch(/My room/)
+    expect(textOn('war')).toMatch(/raid friends/)
+    expect(textOn('war')).toMatch(/trade/)
+    expect(textOn('quests')).toMatch(/note what each day is for/)
+  })
+
   it('shows once per phone', () => {
     const data = new Map<string, string>()
     const store = { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => void data.set(key, value) }
