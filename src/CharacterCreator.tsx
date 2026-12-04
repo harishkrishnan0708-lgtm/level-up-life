@@ -3,7 +3,6 @@ import './CharacterCreator.css'
 import { HERO_CLASSES } from './game'
 import {
   BACKSTORY_MAX_LENGTH,
-  EYE_COLORS,
   HAIR_COLORS,
   HAIR_STYLES,
   HATS,
@@ -16,6 +15,7 @@ import {
   RACE_INFO,
   SKIN_TONES,
   displayName,
+  eyeChoices,
   raceAndClass,
   isWearable,
   validateHeroName,
@@ -209,7 +209,7 @@ function CharacterCreator({ initialDraft, mode, onSave, onCancel, ownedGear }: C
         <OptionPicker label="Skin" options={SKIN_TONES} value={draft.appearance.skin} onChange={(value) => setAppearance('skin', value)} />
         <OptionPicker label="Hair" options={HAIR_STYLES} value={draft.appearance.hairStyle} onChange={(value) => setAppearance('hairStyle', value)} />
         <OptionPicker label="Hair color" options={HAIR_COLORS} value={draft.appearance.hairColor} onChange={(value) => setAppearance('hairColor', value)} />
-        <OptionPicker label="Eyes" options={EYE_COLORS} value={draft.appearance.eyes} onChange={(value) => setAppearance('eyes', value)} />
+        <OptionPicker label="Eyes" options={eyeChoices(draft.appearance.eyes)} value={draft.appearance.eyes} onChange={(value) => setAppearance('eyes', value)} />
         <OptionPicker
           label="Clothing"
           options={OUTFIT_STYLES}

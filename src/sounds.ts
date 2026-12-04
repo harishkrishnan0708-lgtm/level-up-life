@@ -30,6 +30,13 @@ export const SOUNDS = {
   defeat: { wave: 'triangle', notes: [[67, 200], [66, 200], [65, 200], [64, 520]], volume: 0.14 },
   stalemate: { wave: 'triangle', notes: [[67, 180], [67, 320]], volume: 0.12 },
   blip: { wave: 'square', notes: [[64, 18]], volume: 0.025 },
+  // A slow, tender tune for a love confession, under the camera's push-in: a gentle falling line in A minor that
+  // settles softly instead of resolving upward like a fanfare.
+  confession: {
+    wave: 'triangle',
+    notes: [[76, 560], [74, 280], [72, 560], [71, 280], [69, 840], [65, 560], [67, 420], [64, 1300]],
+    volume: 0.1,
+  },
 } as const satisfies Record<string, Sound>
 
 export type SoundName = keyof typeof SOUNDS

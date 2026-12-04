@@ -1,4 +1,4 @@
-import { develop, meets, newCastState, type CastState, type Condition, type Development } from './cast'
+import { SPEAKER_NAMES, develop, meets, newCastState, type CastState, type Development, type When } from './cast'
 import type { Expression, Pose } from './heroPixels'
 import { PRACTICE_RIVAL, rivalById, type WarRecord } from './raids'
 import { DEV_MODE } from './devMode'
@@ -8,6 +8,12 @@ export type Speaker = 'narrator' | 'hero' | 'holt' | 'brannoc' | 'wick' | 'mordr
 
 /** Where a scene takes place. */
 export type SceneId = 'fort-yard' | 'fort-cellar' | 'market' | 'keep-hall' | 'cinder-fen' | 'steppe-camp' | 'camp-night' | 'camp-raid' | 'harvest-fair' | 'lantern-citadel' | 'lantern-hall' | 'salt-road' | 'dungeon' | 'elven-forest' | 'volcano-fortress' | 'bone-desert' | 'burned-gate' | 'harrow-ford' | 'keep-courtyard' | 'burned-village' | 'moth-hill' | 'war-circle'
+
+/**
+ * A camera shot for a big moment, played as an animated scene: `close-up` slowly pushes in on the two faces with
+ * cinema bars, a dimmed background, and the pair stepping closer; `kiss` brings them together with moths circling.
+ */
+export type Shot = 'close-up' | 'kiss'
 
 /** The characters who can stand on stage; the narrator never does. */
 export type Actor = Exclude<Speaker, 'narrator'>
@@ -29,7 +35,9 @@ export interface StoryLine {
   /** Expressions held from this line on, e.g. listeners brightening at good news. */
   moods?: Partial<Record<Actor, Expression>>
   /** Only plays if a character stands where this says, e.g. a line only for a hero who freed Brannoc. */
-  when?: Condition
+  when?: When
+  /** Plays this line as part of an animated moment; the camera goes back to normal on the next line without one. */
+  shot?: Shot
   /** Stops the scene to let the hero pick what to say back; each answer plays its own lines. */
   ask?: Moment
   /** Only plays if the answers picked so far add up to at least this much warmth, as on a date. */
@@ -124,7 +132,9 @@ export interface StoryOption {
   /** Someone who will stand with the hero later because of this choice. */
   ally?: string
   /** Only offered if a character stands where this says, e.g. a moment that needs Morwen at the hero's side. */
-  when?: Condition
+  when?: When
+  /** Asks the player to confirm first, because the choice changes the game itself and can't be undone. */
+  warning?: string
   /** How this choice changes the characters: where they stand, how they feel about the hero. */
   develops?: Development[]
   /** How the Journal remembers this choice, e.g. "You took Brannoc and his men into your army." */
@@ -210,6 +220,37 @@ export function chooseOrigin(story: StoryState, origin: OriginId): StoryState {
 /** The chapters this hero's story has: their own origin's Prologue, and then the rest of the story. */
 export function chaptersFor(story: StoryState): Chapter[] {
   return CHAPTERS.filter((chapter) => !chapter.origin || chapter.origin === story.origin)
+}
+
+/**
+ * Morwen's answer when the hero tells her they love her on the last night, whatever else they said first: played as
+ * an animated close-up that ends in a kiss.
+ */
+const MORWEN_LOVES_YOU_TOO: StoryLine[] = [
+  { speaker: 'morwen', text: 'You absolute fool. You were supposed to wait until after, so I’d have a reason to live through it. …I love you too. Obviously.', pose: 'hand-on-heart', mood: 'crying', shot: 'close-up' },
+  {
+    speaker: 'narrator',
+    text: 'Her moths come back out of the dark, one by one, and circle the two of you. She pulls you close and kisses you, and for one long moment the camp, the citadel and the morning are very far away.',
+    moods: { hero: 'blush', morwen: 'blush' },
+    poses: { hero: 'stand', morwen: 'stand' },
+    shot: 'kiss',
+  },
+]
+
+/** What the one you took to the Harvest Fair says, and does, if you put out Wick's light yourself. */
+const FAREWELLS: Record<'morwen' | 'brannoc' | 'tamsin', StoryLine[]> = {
+  morwen: [
+    { speaker: 'morwen', text: 'I watched my fen burn for a year, and I never once wanted to be the fire. …I can’t look at you. I’m sorry, conqueror.', cast: ['hero', 'morwen'], poses: { morwen: 'stand' }, pose: 'despair', mood: 'crying' },
+    { speaker: 'narrator', text: 'She picks up her empty jar and walks down the stair without looking back. You never see her again.' },
+  ],
+  brannoc: [
+    { speaker: 'brannoc', text: 'I’ve seen that look before, Captain. On the old king, the day he took the Moth’s money. I didn’t follow him either.', cast: ['hero', 'brannoc'], poses: { brannoc: 'stand' }, pose: 'recoil', mood: 'sad' },
+    { speaker: 'narrator', text: 'He takes his coin from the counter, flips it once, and doesn’t look at how it lands. Then he walks down the stair, and out of your army, for good.' },
+  ],
+  tamsin: [
+    { speaker: 'tamsin', text: 'I’ve spent my whole life trying to keep people alive. I can’t stand next to someone who looks like that. Not even you.', cast: ['hero', 'tamsin'], poses: { tamsin: 'stand' }, pose: 'recoil', mood: 'crying' },
+    { speaker: 'narrator', text: 'She picks up her satchel and walks down the stair. By morning the army has a new healer, and the stars have no names.' },
+  ],
 }
 
 export const CHAPTERS: readonly Chapter[] = [
@@ -3109,8 +3150,8 @@ export const CHAPTERS: readonly Chapter[] = [
           outcome: 'On the last night, you told Morwen you loved her.',
           develops: [{ who: 'morwen', romance: 3, bond: 1 }],
           replies: [
-            { speaker: 'hero', text: 'Whatever happens up there, I love you, Morwen. I wanted you to know before.', cast: ['hero', 'morwen'], pose: 'hand-on-heart', mood: 'blush' },
-            { speaker: 'morwen', text: 'You absolute fool. You were supposed to wait until after, so I’d have a reason to live through it. …I love you too. Obviously.', pose: 'hand-on-heart', mood: 'crying' },
+            { speaker: 'hero', text: 'Whatever happens up there, I love you, Morwen. I wanted you to know before.', cast: ['hero', 'morwen'], pose: 'hand-on-heart', mood: 'blush', shot: 'close-up' },
+            ...MORWEN_LOVES_YOU_TOO,
           ],
         },
         {
@@ -3118,11 +3159,13 @@ export const CHAPTERS: readonly Chapter[] = [
           label: '“When this is over, we’ll plant flowers in your fen.”',
           when: { who: 'morwen', knows: 'morwen-fair' },
           effects: { mercy: 1 },
-          outcome: 'On the last night, you promised Morwen flowers in her fen when it was over.',
-          develops: [{ who: 'morwen', romance: 2, bond: 1 }],
+          outcome: 'On the last night, you promised Morwen flowers in her fen when it was over, and told her you loved her.',
+          develops: [{ who: 'morwen', romance: 3, bond: 1 }],
           replies: [
             { speaker: 'hero', text: 'When this is over, we’ll go back to the fen. We’ll plant flowers on the ashes.', cast: ['hero', 'morwen'], pose: 'offer', mood: 'happy' },
             { speaker: 'morwen', text: 'Flowers. In the fen. …Yellow ones. I’ll hold you to that, conqueror.', pose: 'stand', mood: 'blush' },
+            { speaker: 'hero', text: 'You’ll have to be there to hold me to it. Because I love you, Morwen.', pose: 'hand-on-heart', mood: 'blush', shot: 'close-up' },
+            ...MORWEN_LOVES_YOU_TOO,
           ],
         },
         {
@@ -3130,10 +3173,13 @@ export const CHAPTERS: readonly Chapter[] = [
           label: '“Stay back tomorrow. I need you safe.”',
           when: { who: 'morwen', knows: 'morwen-fair' },
           effects: {},
-          outcome: 'On the last night, you asked Morwen to stay behind the lines.',
+          outcome: 'On the last night, you asked Morwen to stay behind the lines, and told her you loved her.',
+          develops: [{ who: 'morwen', romance: 3, bond: 1 }],
           replies: [
             { speaker: 'hero', text: 'Stay back from the walls tomorrow. Please. I need you safe.', cast: ['hero', 'morwen'], pose: 'talk', mood: 'sad' },
             { speaker: 'morwen', text: 'He burned my home. I’ll be on the walls before you are. But it’s sweet that you asked.', pose: 'arms-crossed', mood: 'smirk' },
+            { speaker: 'hero', text: 'It isn’t sweet. I asked because I love you, Morwen.', pose: 'hand-on-heart', mood: 'blush', shot: 'close-up' },
+            ...MORWEN_LOVES_YOU_TOO,
           ],
         },
         {
@@ -3323,6 +3369,133 @@ export const CHAPTERS: readonly Chapter[] = [
     mothClues: ['Keeps a moth in every lantern of his citadel. Every one, he says, came to his light of its own free will.'],
   },
 
+  {
+    id: 'the-ultimatum',
+    act: 3,
+    number: 12,
+    title: 'The Ultimatum',
+    opening: [
+      {
+        speaker: 'narrator',
+        text: 'The room at the top of the tower is small and warm, and it smells of toffee and lamp oil. It looks exactly like the back of his stall.',
+        scene: 'lantern-hall',
+        cast: ['hero'],
+      },
+      { speaker: 'narrator', text: 'Behind a little wooden counter stands Wick, gloved hands folded, his hood lit from below by one lantern. In front of him lie four price cards, face down, in that neat, practised hand.', cast: ['hero', 'wick'] },
+
+      { speaker: 'narrator', text: 'Morwen sits by the window, bound to her chair with lantern chain. Below the window, the rivers of everlasting oil have turned. They run straight down the crag, toward your army’s camp.', when: { who: 'morwen', knows: 'morwen-fair' }, cast: ['hero', 'morwen', 'wick'], poses: { morwen: 'bound' } },
+      { speaker: 'morwen', text: 'Don’t you dare do what he says, conqueror. Not for me.', when: { who: 'morwen', knows: 'morwen-fair' }, mood: 'angry' },
+      { speaker: 'narrator', text: 'Brannoc sits by the window, bound to his chair with lantern chain. Below the window, the rivers of everlasting oil have turned. They run straight down the crag, toward your army’s camp.', when: { who: 'brannoc', knows: 'brannoc-fair' }, cast: ['hero', 'brannoc', 'wick'], poses: { brannoc: 'bound' } },
+      { speaker: 'brannoc', text: 'He took my coin, Captain. Of everything. My coin.', when: { who: 'brannoc', knows: 'brannoc-fair' }, mood: 'smirk' },
+      { speaker: 'narrator', text: 'Tamsin sits by the window, bound to her chair with lantern chain. Below the window, the rivers of everlasting oil have turned. They run straight down the crag, toward your army’s camp.', when: { who: 'tamsin', knows: 'tamsin-fair' }, cast: ['hero', 'tamsin', 'wick'], poses: { tamsin: 'bound' } },
+      { speaker: 'tamsin', text: 'For the record, I ducked. It didn’t help.', when: { who: 'tamsin', knows: 'tamsin-fair' }, mood: 'stern' },
+
+      { speaker: 'wick', text: 'My friend. Toffee? …No. I didn’t think so. You always did read the label first.' },
+      { speaker: 'wick', text: 'You found every clue I left you. The gloves, the toffee, the little moths. I’m so proud of you. Now, business. I have always given you a fair price, haven’t I?' },
+      { speaker: 'narrator', text: 'He turns the cards over, one at a time.' },
+      { speaker: 'wick', text: 'One. Let me go. I walk down my little stair, the oil stops running, and everyone you love goes home tonight. You’ll never see me again. Probably.' },
+      { speaker: 'wick', text: 'Two. The old price. It still stands, my friend; I did write it down. Everything you’ve built: every coin, every stone of your kingdom. Pay it, and I put out every fire and leave this land for good.' },
+      { speaker: 'wick', text: 'Three. Take my place. Somebody has to keep the light, and I’m tired, and you’re so very good at this. I’d teach you everything.' },
+      { speaker: 'wick', text: 'Or four. Put out my light yourself. But nobody comes back down from that the same, my friend. Not even you.' },
+      { speaker: 'narrator', text: 'Far below, the first of the burning oil reaches the foot of the crag.' },
+    ],
+    choice: {
+      prompt: 'Wick’s four prices lie on the counter. Which do you pay?',
+      options: [
+        {
+          id: 'let-go',
+          label: 'Let him go, and save everyone',
+          effects: { mercy: 1 },
+          outcome: 'You let Wick go, and the oil stopped running before it reached your camp.',
+          develops: [{ who: 'wick', standing: 'free', learn: 'wick-let-go' }],
+          replies: [
+            { speaker: 'hero', text: 'Go. Take your stair. Just stop the oil.', cast: ['hero', 'wick'], pose: 'point', mood: 'stern' },
+            { speaker: 'wick', text: 'A fine bargain. Everybody lives, and nobody wins. Those are my favourite kind.' },
+            { speaker: 'narrator', text: 'He lifts his lantern from the counter and blows it out. In the dark, far below, the rivers of fire stop running.' },
+            { speaker: 'narrator', text: 'When your eyes adjust, the counter is bare, and the trapdoor behind it is swinging on its hinges. Just like last time.', cast: ['hero'] },
+          ],
+        },
+        {
+          id: 'pay',
+          label: 'Pay the old price: everything you’ve built',
+          effects: { mercy: 1, trust: 1 },
+          warning: 'This really takes every coin you have and every building in your kingdom, and it can’t be undone. Your pets, gear, room, level and streak stay.',
+          outcome: 'You paid Wick’s old price: every coin you had, and every stone of your kingdom.',
+          develops: [{ who: 'wick', standing: 'free', learn: 'wick-paid' }],
+          replies: [
+            { speaker: 'hero', text: 'Take it. All of it. The coins, the walls, the towers. I can build again.', cast: ['hero', 'wick'], pose: 'offer', mood: 'stern' },
+            { speaker: 'wick', text: 'Oh, my friend. You really can, can’t you. That’s the one thing about you I never understood.' },
+            { speaker: 'narrator', text: 'He sweeps the four cards into his satchel. Far away, in your kingdom, every building goes dark at once, and your purse is suddenly very light.' },
+            { speaker: 'wick', text: 'Paid in full. Every coin finds its way home eventually.' },
+            { speaker: 'narrator', text: 'He blows out his lantern. The rivers of fire stop. When the room is lit again, he is gone.', cast: ['hero'] },
+          ],
+        },
+        {
+          id: 'take-place',
+          label: 'Take his place behind the counter',
+          effects: { trust: -1 },
+          outcome: 'You took Wick’s place, and his light, and the stall in the market.',
+          develops: [{ who: 'wick', standing: 'free', learn: 'wick-teacher' }],
+          replies: [
+            { speaker: 'hero', text: 'Fine. I’ll keep your light. But I keep it my way.', cast: ['hero', 'wick'], pose: 'arms-crossed', mood: 'stern' },
+            { speaker: 'wick', text: 'Your way. Of course. That’s what I said too, a long time ago, to the merchant before me.' },
+            { speaker: 'narrator', text: 'He takes off his gloves, finger by finger, and holds them out to you. The hands underneath are perfectly ordinary.' },
+            { speaker: 'wick', text: 'Rule one: be kind to every customer. Rule two: never stop being kind. The rest I’ll teach you as we go.' },
+            { speaker: 'narrator', text: 'You put on the gloves. When you look up, he is gone, and only his voice is left, in the lantern. Far below, the oil stops running.', cast: ['hero'] },
+          ],
+        },
+        ...(['morwen', 'brannoc', 'tamsin'] as const).map(
+          (who): StoryOption => ({
+            id: `kill-${who}`,
+            label: 'Put out his light, whatever it costs',
+            when: { who, knows: `${who}-fair` },
+            effects: { mercy: -2 },
+            warning: `Your hero is changed for good: your eyes will keep Wick’s light, and ${SPEAKER_NAMES[who]} will leave you. This can’t be undone.`,
+            outcome: 'You put out Wick’s light yourself, and something of it stayed in you.',
+            develops: [
+              { who: 'wick', standing: 'dead', learn: 'wick-dead' },
+              { who, standing: 'free', bond: -3, learn: `${who}-left` },
+            ],
+            replies: [
+              { speaker: 'hero', text: 'No more prices.', cast: ['hero', 'wick'], pose: 'fist', mood: 'angry' },
+              { speaker: 'wick', text: 'Ah. There it is. I always wondered if you had it in you.' },
+              { speaker: 'narrator', cast: ['hero'], text: 'You put out his light. Every lantern in the citadel goes with it, all at once, and a thousand moths rise into the dark with nowhere left to fly.' },
+              { speaker: 'narrator', text: 'Something of it doesn’t go out. In the black glass of the window, your own eyes are burning, the same soft gold as his.' },
+              ...FAREWELLS[who],
+            ],
+          }),
+        ),
+      ],
+    },
+    closing: [
+      { speaker: 'narrator', text: 'By morning the fires on the crag have burned out, and the army comes down the mountain into the first sun.', scene: 'lantern-citadel', cast: [] },
+      { speaker: 'narrator', text: 'The soldiers come down quietly. Nobody quite meets your eyes.', when: { who: 'wick', knows: 'wick-dead' } },
+
+      { speaker: 'morwen', text: 'You came up that tower for me, conqueror. Don’t let it go to your head. …Yellow flowers. You promised.', when: { who: 'morwen', knows: 'morwen-fair', standing: ['ally'] }, cast: ['hero', 'morwen'], pose: 'hand-on-heart', mood: 'blush' },
+      { speaker: 'brannoc', text: 'Got my coin back off his counter on the way out. Heads, Captain.', when: { who: 'brannoc', knows: 'brannoc-fair', standing: ['ally'] }, cast: ['hero', 'brannoc'], pose: 'shrug', mood: 'laughing' },
+      { speaker: 'tamsin', text: 'You’re alive. Good. Hold still, you’ve cut your hand on that chain and you didn’t even notice.', when: { who: 'tamsin', knows: 'tamsin-fair', standing: ['ally'] }, cast: ['hero', 'tamsin'], pose: 'talk', mood: 'blush' },
+
+      { speaker: 'narrator', text: 'At the foot of the crag, Holt is counting the soldiers coming down. He gets the same number twice, and for once in his life he is glad of it.', when: { who: 'holt', standing: ['ally', 'free'] }, cast: ['hero', 'holt'] },
+      { speaker: 'holt', text: 'All present, Captain. I counted twice.', when: { who: 'holt', standing: ['ally', 'free'] }, pose: 'salute', mood: 'happy' },
+      { speaker: 'narrator', text: 'Holt waits in his chains at the back of the column. He only asks whether it’s over. When you tell him, he closes his eyes, and for once he doesn’t count anything at all.', when: { who: 'holt', standing: ['prisoner'] }, cast: ['hero', 'holt'], poses: { holt: 'bound' } },
+      { speaker: 'wren', text: 'You came home! I told you. Birds always come home.', when: { who: 'wren', standing: ['ally'] }, cast: ['hero', 'wren'], pose: 'cheer', mood: 'happy' },
+
+      { speaker: 'narrator', text: 'That night, Tamsin lies on her back by the fire and names a star. For the first time, it is for someone who lived.', when: { who: 'tamsin', standing: ['ally'] }, scene: 'camp-night', cast: ['hero', 'tamsin'] },
+      { speaker: 'tamsin', text: 'That one’s for every soldier who walked down that crag this morning.', when: { who: 'tamsin', standing: ['ally'] }, pose: 'point', mood: 'happy' },
+      { speaker: 'tamsin', text: 'That little one’s Wren, who came home.', when: [{ who: 'tamsin', standing: ['ally'] }, { who: 'wren', standing: ['ally'] }], pose: 'point', mood: 'happy' },
+      { speaker: 'tamsin', text: 'And that one’s Holt, who held the gate.', when: [{ who: 'tamsin', standing: ['ally'] }, { who: 'holt', knows: 'holt-forgiven' }], pose: 'point', mood: 'happy' },
+      { speaker: 'tamsin', text: 'And the brightest one’s for you. Don’t let it go to your head.', when: { who: 'tamsin', knows: 'tamsin-fair', standing: ['ally'] }, pose: 'hand-on-heart', mood: 'blush' },
+
+      { speaker: 'narrator', text: 'Months later, in a market town far to the south, a traveller swears she bought a lantern from a man in gloves who gave her a toffee for free. Nobody believes her.', when: { who: 'wick', knows: 'wick-let-go' }, scene: 'market', cast: [] },
+      { speaker: 'narrator', text: 'Your kingdom is only a field again. By evening, the first of your soldiers is already carrying stones. You can build again. You always could.', when: { who: 'wick', knows: 'wick-paid' }, scene: 'market', cast: [] },
+      { speaker: 'narrator', text: 'In the morning, the stall in the market opens again. The hand on the new price cards is yours, and every night the lantern tells you, softly, what the customers really want.', when: { who: 'wick', knows: 'wick-teacher' }, scene: 'market', cast: [] },
+      { speaker: 'narrator', text: 'Back in town, Wick’s old lantern lights itself every evening over his empty stall. It burns a little brighter whenever you walk by.', when: { who: 'wick', knows: 'wick-dead' }, scene: 'market', cast: [] },
+      { speaker: 'narrator', text: 'And the market, which has never once closed in a hundred years, opens at dawn, the same as always.' },
+    ],
+    summary:
+      'At the top of the tower, Wick waited behind a little counter, with the one you took to the Harvest Fair chained by the window and rivers of burning oil running down toward your camp. He laid out four prices: let him go, pay the old price of everything you had built, take his place, or put out his light yourself.',
+    mothClues: ['Offered you four prices at the top of his tower, each as fair as any he ever set.'],
+  },
 ]
 
 /** The chapter before this one, which has to be read first so the story stays in order. */
@@ -3423,6 +3596,8 @@ export interface Staging {
   poses: Record<Actor, Pose>
   /** How each character on stage looks at this line. */
   moods: Record<Actor, Expression>
+  /** The camera shot for this line, if it's part of an animated moment. */
+  shot?: Shot
 }
 
 /**
@@ -3444,7 +3619,7 @@ export function stagingAt(lines: readonly StoryLine[], index: number): Staging {
   const speaker = line && line.speaker !== 'narrator' ? line.speaker : null
   const poses = speaker && line.pose ? { ...heldPoses, [speaker]: line.pose } : heldPoses
   const moods = speaker && line.mood ? { ...heldMoods, [speaker]: line.mood } : heldMoods
-  return { scene, cast, poses, moods }
+  return { scene, cast, poses, moods, shot: line?.shot }
 }
 
 /** Records a choice; choices are final, so a second one for the same chapter is ignored. */

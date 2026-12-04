@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import type { Appearance } from './hero'
 import {
   FAR_STREET_LINE,
   HOUSE_WINDOWS,
@@ -24,6 +25,7 @@ import {
 } from './marketPixels'
 import { PixelGrid, toRuns, type PixelRun } from './pixel'
 import { cachedImage } from './pixelImage'
+import { paintStoryFigure } from './storyFigures'
 import { useHour } from './useHour'
 
 const SCENE_WIDTH = MARKET_WIDTH * MARKET_PIXEL
@@ -148,21 +150,29 @@ function Glow({ cx, cy, radii }: { cx: number; cy: number; radii: readonly numbe
 interface MarketSceneProps {
   /** Brightens the merchant's eyes for a moment, e.g. after a sale. */
   merchantPleased: boolean
-  /** Wick has left: no eyes or gloves, the stall lantern blown out, and his card and coin box on the counter. */
-  merchantGone?: boolean
+  /**
+   * Who keeps the stall: Wick; nobody, once he has gone (his card and coin box on the counter, his lantern out unless
+   * `lanternLit`); or the hero, after taking his place.
+   */
+  keeper?: 'wick' | 'nobody' | Appearance
+  /** Keeps the stall lantern burning with nobody there to light it. */
+  lanternLit?: boolean
   /** Filling a tall screen, so it crops off the sky rather than the stall and counter. */
   fillScreen?: boolean
 }
 
 /** The market seen from in front of Wick's stall, in pixel art, at the real time of day. */
-function MarketScene({ merchantPleased, merchantGone = false, fillScreen = false }: MarketSceneProps) {
+function MarketScene({ merchantPleased, keeper = 'wick', lanternLit = false, fillScreen = false }: MarketSceneProps) {
   const hour = useHour()
   const phase = dayPhase(hour)
   const lamplit = isLamplit(phase)
   // The sun moves through the day, so daytime skies are painted per hour.
   const far = cachedImage(phase === 'day' ? `far-day-${hour}` : `far-${phase}`, () => paintFarStreet(phase, hour))
-  const near = cachedImage(`near-${phase}${merchantGone ? '-empty' : ''}`, () => paintNearStreet(phase, merchantGone))
-  const stallLit = lamplit && !merchantGone
+  const merchantGone = keeper !== 'wick'
+  const near = cachedImage(`near-${phase}-${typeof keeper === 'string' ? keeper : JSON.stringify(keeper)}`, () =>
+    paintNearStreet(phase, typeof keeper === 'string' ? keeper : paintStoryFigure(keeper, 'stand', {}, { expression: 'happy' }, 'front')),
+  )
+  const stallLit = lamplit && (keeper !== 'nobody' || lanternLit)
   const sprites = useMemo(
     () => ({
       stringLantern: toRuns(paintStringLantern(phase)),

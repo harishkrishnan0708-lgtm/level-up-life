@@ -1,4 +1,5 @@
 import { marketChatter, wickGreetings, wickThanks } from './clues'
+import { finaleEnding } from './finale'
 import { levelProgress, rankName } from './game'
 import type { Hero } from './hero'
 import type { StoryState } from './story'
@@ -7,8 +8,8 @@ import { buildingBonuses, checkPurchase, maxOwned, ownedCount, stockLeft, type P
 /** The chapter where Wick is unmasked; it ends with him blowing out his lantern and leaving his stall empty. */
 const REVEAL_CHAPTER = 'the-moths-name'
 
-/** Whether Wick has left his stall: from the end of the reveal chapter, until the finale. */
-export const stallIsEmpty = (story: StoryState) => story.read.includes(REVEAL_CHAPTER)
+/** Whether Wick has left his stall: from the end of the reveal chapter on, unless the hero takes his place in the finale. */
+export const stallIsEmpty = (story: StoryState) => story.read.includes(REVEAL_CHAPTER) && finaleEnding(story) !== 'take-place'
 
 export interface Browse {
   ask: string
@@ -18,6 +19,10 @@ export interface Browse {
 
 /** Everything said at the stall: Wick's lines while he keeps it, the narrator's once it stands empty. */
 export interface MerchantVoice {
+  /** Who stands behind the counter. */
+  keeper: 'wick' | 'nobody' | 'hero'
+  /** The stall lantern burns after dark even with nobody to light it. */
+  lanternLit: boolean
   /** Shown above the dialogue box. */
   name: string
   greetings: string[]
@@ -70,6 +75,8 @@ const WICK_CHATTER = [
 
 function wickVoice(story: StoryState): MerchantVoice {
   const voice: MerchantVoice = {
+    keeper: 'wick',
+    lanternLit: true,
     name: 'Wick, the Lantern Merchant',
     greetings: [...WICK_GREETINGS, ...wickGreetings(story)],
     chatter: [...WICK_CHATTER, ...marketChatter(story)],
@@ -141,6 +148,8 @@ function wickVoice(story: StoryState): MerchantVoice {
 const WICKS_CARD = '“Closed for the season. The old price still stands, my friend.”'
 
 const emptyStallVoice: MerchantVoice = {
+  keeper: 'nobody',
+  lanternLit: false,
   name: 'Wick’s empty stall',
   greetings: [
     `Nobody stands behind the counter. Wick’s card is still pinned to it: ${WICKS_CARD} His wares are all still out, and a coin box sits by the card.`,
@@ -223,7 +232,115 @@ const emptyStallVoice: MerchantVoice = {
   rareAsk: 'Look for anything rare',
 }
 
-/** Who you hear at the stall: Wick, or, once he has gone, only the empty stall itself. */
+/** After the hero puts out Wick's light: his stall stays empty, but its lantern lights itself every evening. */
+const hauntedStallVoice: MerchantVoice = {
+  ...emptyStallVoice,
+  lanternLit: true,
+  greetings: [
+    `The stall’s lantern is lit, though nobody lit it. It burns a little brighter as you come near. His card is still pinned to the counter: ${WICKS_CARD}`,
+    'Nobody stands behind the counter. The lantern above it leans toward you, the way a flame leans toward an open door. The coin box sits where his hands used to rest.',
+  ],
+  chatter: [
+    ...STREET_CHATTER,
+    'That lantern lights itself every night now. I’ve watched.',
+    'Don’t look the hero in the eye. They say there’s a light in there.',
+    'Wick’s gone for good, they say. Somebody saw to it.',
+    'The market’s never closed in a hundred years. Not even now.',
+  ],
+}
+
+/** The keeper's own counter, after the hero takes Wick's place: his voice still teaches from the lantern. */
+const yourStallVoice: MerchantVoice = {
+  keeper: 'hero',
+  lanternLit: true,
+  name: 'Your stall, with Wick’s lantern',
+  greetings: [
+    'You stand behind the counter now, in his gloves. The stock still comes with the fog at every dawn, and nobody sees who brings it. From the lantern, a soft voice: “Good morning, my friend.”',
+    'The price cards are in your own hand now. The lantern hums, pleased: “Neat. Practised. You’re a natural.”',
+    'Customers wave as they pass. From the lantern: “Rule one, my friend: be kind to every customer. Even yourself.”',
+  ],
+  chatter: [
+    ...STREET_CHATTER,
+    'The new keeper’s got kind eyes. Wick had kind eyes, too.',
+    'Same stall as when my gran was a girl. New face, though.',
+    'Who stocks that stall at dawn? Nobody’s ever seen.',
+    'They say the stall talks to its keeper at night.',
+  ],
+  bigPurchaseChatter: ['The keeper’s buying from their own stall? Bold.', 'Coin to burn, eh?', 'Look at that, spending like a lord!'],
+  browse: {
+    kingdom: {
+      ask: 'Check the buildings',
+      reply: 'Buildings. From the lantern: “Every kingdom starts with one stone. Yours more than once, I expect.”',
+      counterLabel: 'Buildings in stock',
+    },
+    gear: {
+      ask: 'Check the gear',
+      reply: 'Gear, folded under the counter. His mirror still hangs on its hook. It’s yours now.',
+      counterLabel: 'Gear in stock',
+    },
+    potion: {
+      ask: 'Check the potions',
+      reply: 'Potions. From the lantern: “Strong stuff. They won’t do the work for you, mind. They never did.”',
+      counterLabel: 'Potions in stock',
+    },
+    training: {
+      ask: 'Check the scout training',
+      reply: 'Scout training. From the lantern: “I know people who know people. Now, so do you.”',
+      counterLabel: 'Scout training in stock',
+    },
+  },
+  buyLabel: (item) => `Take it from stock (${item.price} coins)`,
+  describe(item, hero, today) {
+    const check = checkPurchase(hero.game, hero.holdings, item, today)
+    if (check !== 'ok') {
+      return `The ${item.name}. ${item.description} ${yourStallVoice.refusal(check, item, hero)}`
+    }
+    const { bonus, owned } = itemFacts(item, hero)
+    const ownedNote = item.tiles ? ` You own ${owned} of ${maxOwned(item)}.` : ''
+    const scarcity = item.rarity === 'legendary' ? ' Only the one in stock.' : ` ${stockLeft(hero.holdings, item, today)} left in stock today.`
+    return `The ${item.name}. ${item.description}${bonus}${scarcity}${ownedNote} The price card, in your own hand, says ${item.price} coins.`
+  },
+  refusal(check, item, hero) {
+    switch (check) {
+      case 'locked':
+        return `From the lantern: “Not yet, my friend. Level ${item.minLevel} first. I made the rules long before you did.”`
+      case 'max-owned':
+        if (item.trainingRank) {
+          return 'Your scouts already know everything that lesson can teach.'
+        }
+        return item.equipSlot ? `You already own the ${item.name}.` : `Your land has no room for another ${item.name}.`
+      case 'needs-training':
+        return `Your scouts need rank ${(item.trainingRank ?? 1) - 1} first.`
+      case 'sold-out':
+        return item.rarity === 'legendary'
+          ? 'Not in stock today. Rare things only come with the fog some days.'
+          : 'Sold out. The fog brings new stock at dawn. Who carries it in, you still haven’t seen.'
+      case 'too-poor':
+        return `${item.price} coins, and you carry ${hero.game.coins}. From the lantern: “Even keepers pay for their stock, my friend.”`
+    }
+  },
+  thanks: (item, pick) =>
+    item.equipSlot
+      ? `You put on the ${item.name}. From the lantern: “Suits you. Everything here does, now.”`
+      : pick([
+          'The coins go in the box for the suppliers. From the lantern: “Every coin finds its way home eventually.”',
+          'Paid. The lantern hums, pleased with you.',
+          'You write it in the ledger, in that neat, practised hand. Yours, now.',
+        ]),
+  somethingElse: 'You look over the rest of your stock.',
+  rare: (rareToday) =>
+    rareToday.length === 0 ? 'Nothing rare in stock today.' : `Today the fog brought the ${rareToday.map((item) => item.name).join(' and the ')}.`,
+  rareAsk: 'Check for anything rare',
+}
+
+/** Who you hear at the stall: Wick; after the reveal, only his empty stall; after the finale, whatever it left behind. */
 export function merchantVoice(story: StoryState): MerchantVoice {
+  const ending = finaleEnding(story)
+  if (ending === 'take-place') {
+    return yourStallVoice
+  }
+  if (ending === 'kill') {
+    return hauntedStallVoice
+  }
   return stallIsEmpty(story) ? emptyStallVoice : wickVoice(story)
 }

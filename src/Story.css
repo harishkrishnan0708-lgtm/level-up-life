@@ -686,12 +686,20 @@
   font-weight: 700;
 }
 
+.story-warning {
+  margin: 0 0 14px;
+  color: var(--ember);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
 .story-options {
   display: grid;
   gap: 8px;
 }
 
-.story-options .button-secondary {
+.story-options .button-secondary,
+.story-options .button-primary {
   min-height: 48px;
   text-align: left;
 }
@@ -848,4 +856,128 @@
 .story-answer:focus-visible {
   background: #4a3420;
   border-color: #f0c870;
+}
+
+/* ── Animated moments: a love confession plays like a film scene ── */
+
+.stage-camera {
+  position: absolute;
+  inset: 0;
+  /* Push in toward the faces of a pair standing in the middle. */
+  transform-origin: 50% 66%;
+  transition: transform 4s cubic-bezier(0.45, 0, 0.2, 1);
+}
+
+.shot-close-up .stage-camera {
+  /* Scaled about the faces, then lifted so they sit in the middle of the frame. */
+  transform: scale(2.4) translateY(-8.4%);
+}
+
+.shot-kiss .stage-camera {
+  transform: scale(2.7) translateY(-7.6%);
+}
+
+.stage-camera .scene-backdrop {
+  transition: filter 2.5s ease;
+}
+
+.shot-close-up .scene-backdrop,
+.shot-kiss .scene-backdrop {
+  filter: brightness(0.5) saturate(0.75);
+}
+
+/* The pair walks the last few steps toward each other. */
+.shot-close-up .actor,
+.shot-kiss .actor {
+  transition:
+    left 2.6s ease-in-out,
+    transform 0.25s steps(6),
+    filter 0.25s steps(6);
+}
+
+.shot-close-up .actor.listening,
+.shot-kiss .actor.listening {
+  filter: none;
+}
+
+.cinema-bar {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  height: 0;
+  background: #000;
+  transition: height 1.2s ease;
+}
+
+.cinema-bar.top {
+  top: 0;
+}
+
+.cinema-bar.bottom {
+  bottom: 0;
+}
+
+.shot-close-up .cinema-bar,
+.shot-kiss .cinema-bar {
+  height: 13%;
+}
+
+.love-moths {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  animation: love-moths-in 2s ease;
+}
+
+.love-moth {
+  position: absolute;
+  width: 0.9%;
+  aspect-ratio: 3 / 2;
+  background: #ffe3a0;
+  box-shadow: 0 0 4px 2px rgba(255, 200, 110, 0.75);
+  /* Left and right, and up and down, out of step: together they trace a loop around the faces. */
+  animation-name: love-moth-x, love-moth-y;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+
+@keyframes love-moth-x {
+  from {
+    left: 39%;
+  }
+  to {
+    left: 60%;
+  }
+}
+
+@keyframes love-moth-y {
+  from {
+    top: 58%;
+  }
+  to {
+    top: 72%;
+  }
+}
+
+@keyframes love-moths-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-camera,
+  .stage-camera .scene-backdrop,
+  .shot-close-up .actor,
+  .shot-kiss .actor,
+  .cinema-bar {
+    transition: none;
+  }
+
+  .love-moth {
+    animation: none;
+  }
 }

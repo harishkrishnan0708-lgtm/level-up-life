@@ -1,4 +1,4 @@
-import { CHARACTER_FACTS, SPEAKER_NAMES, type Condition } from './cast'
+import { CHARACTER_FACTS, SPEAKER_NAMES, type Condition, type When } from './cast'
 import { rivalById } from './raids'
 import { CHAPTERS, chapterLabel, originById, originPhrase, type SceneId, type StoryLine } from './story'
 
@@ -36,10 +36,15 @@ const SCENES: Record<SceneId, string> = {
 
 const firstName = (who: string) => NAMES[who].replace(/^(Baron|Sergeant) /, '')
 
-function onlyIf(condition?: Condition): string {
-  if (!condition) {
+function onlyIf(when?: When): string {
+  if (!when) {
     return ''
   }
+  const conditions: readonly Condition[] = Array.isArray(when) ? when : [when as Condition]
+  return ` _[only if ${conditions.map(describeCondition).join(', and ')}]_`
+}
+
+function describeCondition(condition: Condition): string {
   const who = firstName(condition.who)
   const parts = [
     condition.standing && `${who} ${condition.standing.map((standing) => STANDING[standing]).join(' or ')}`,
@@ -49,7 +54,7 @@ function onlyIf(condition?: Condition): string {
     condition.stageAtLeast !== undefined && `${who}’s story has reached stage ${condition.stageAtLeast}`,
     condition.knows && `you know: “${CHARACTER_FACTS[condition.knows].text}”`,
   ].filter(Boolean)
-  return ` _[only if ${parts.join(', ')}]_`
+  return parts.join(', ')
 }
 
 /** When a line plays only for a date that went well, or badly: how much warmth the answers must add up to. */
@@ -66,7 +71,7 @@ function warmthNote(line: StoryLine): string {
 function scriptLines(lines: readonly StoryLine[]): string[] {
   return lines.flatMap((line) => [
     ...(line.scene ? [`*— Scene: ${SCENES[line.scene]} —*`, ''] : []),
-    `${line.speaker === 'narrator' ? `*${line.text}*` : `**${NAMES[line.speaker]}:** ${line.text}`}${onlyIf(line.when)}${warmthNote(line)}`.replaceAll('{hero}', '{your hero}'),
+    `${line.speaker === 'narrator' ? `*${line.text}*` : `**${NAMES[line.speaker]}:** ${line.text}`}${onlyIf(line.when)}${warmthNote(line)}${line.shot ? ` _[animated ${line.shot === 'kiss' ? 'kiss' : 'close-up'}]_` : ''}`.replaceAll('{hero}', '{your hero}'),
     '',
     ...(line.ask
       ? line.ask.answers.flatMap((answer) => [
@@ -92,13 +97,16 @@ export function storyScript(): string {
       ? `starting the Prologue as ${originPhrase(origin)}`
       : chapter.unlockedBy
         ? `defeating ${rivalById(chapter.unlockedBy)?.name ?? chapter.unlockedBy}`
-        : `${/^(8|11|18)/.test(String(chapter.streakNeeded)) ? 'an' : 'a'} ${chapter.streakNeeded}-day streak`
+        : chapter.streakNeeded
+          ? `${/^(8|11|18)/.test(String(chapter.streakNeeded)) ? 'an' : 'a'} ${chapter.streakNeeded}-day streak`
+          : 'reading the chapter before it'
     const part = chapter.act === 0 ? 'Prologue' : `Act ${chapter.act}`
     out.push('---', '', `## ${chapterLabel(chapter)}: ${chapter.title} (${part})`, '', `Unlocked by ${unlock}.`, '', ...scriptLines(chapter.opening))
     if (chapter.choice) {
       out.push(`### Choice: ${chapter.choice.prompt}`, '')
       for (const option of chapter.choice.options) {
-        out.push(`#### Option: “${option.label}”${onlyIf(option.when)}`, '', `> Journal: ${option.outcome}`, '', ...scriptLines(option.replies))
+        const warning = option.warning ? [`> Asks first: ${option.warning}`, ''] : []
+        out.push(`#### Option: “${option.label}”${onlyIf(option.when)}`, '', `> Journal: ${option.outcome}`, '', ...warning, ...scriptLines(option.replies))
       }
       out.push('### After any choice', '')
     }

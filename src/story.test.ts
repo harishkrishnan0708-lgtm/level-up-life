@@ -567,3 +567,26 @@ describe('Chapter 11, The Lantern Citadel', () => {
     expect(lines(afterGate('chains'))).toContain('the hard way')
   })
 })
+
+describe('animated moments', () => {
+  it('ends every answer to Morwen on the last night with the hero saying they love her, in a close-up and a kiss', () => {
+    const lastNight = CHAPTERS.find(({ id }) => id === 'the-last-night')!
+    for (const id of ['morwen-love', 'morwen-flowers', 'morwen-safe']) {
+      const option = lastNight.choice!.options.find((candidate) => candidate.id === id)!
+      const confession = option.replies.find(({ speaker, shot }) => speaker === 'hero' && shot === 'close-up')
+      expect(confession?.text, id).toContain('I love you')
+      expect(option.replies.at(-1)?.shot, id).toBe('kiss')
+      expect(option.develops, id).toContainEqual({ who: 'morwen', romance: 3, bond: 1 })
+    }
+  })
+
+  it('plays “I love you, Morwen” as a close-up that ends in a kiss, and the camera returns afterwards', () => {
+    const lastNight = CHAPTERS.find(({ id }) => id === 'the-last-night')!
+    const replies = lastNight.choice!.options.find(({ id }) => id === 'morwen-love')!.replies
+    expect(replies.map(({ shot }) => shot)).toEqual(['close-up', 'close-up', 'kiss'])
+    const lines = [...replies, ...lastNight.closing]
+    expect(stagingAt(lines, 0).shot).toBe('close-up')
+    expect(stagingAt(lines, 2).shot).toBe('kiss')
+    expect(stagingAt(lines, 3).shot).toBeUndefined()
+  })
+})

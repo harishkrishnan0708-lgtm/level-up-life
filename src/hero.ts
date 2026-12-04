@@ -80,7 +80,14 @@ export const EYE_COLORS = [
   { id: 'amber', label: 'Amber', color: '#d08e2a' },
   { id: 'violet', label: 'Violet', color: '#8a55c8' },
   { id: 'ember', label: 'Ember', color: '#e2412e' },
+  // Never picked: the finale leaves Wick's light in the eyes of a hero who puts it out.
+  { id: 'lantern', label: 'Wick’s light, for good', color: '#ffc56b' },
 ] as const satisfies readonly Option[]
+
+/** The eye colours a player can pick; Wick's light only comes from the finale, and then can't be changed. */
+export function eyeChoices(current: IdOf<typeof EYE_COLORS>): readonly (typeof EYE_COLORS)[number][] {
+  return current === 'lantern' ? EYE_COLORS.filter(({ id }) => id === 'lantern') : EYE_COLORS.filter(({ id }) => id !== 'lantern')
+}
 
 export const OUTFIT_STYLES = [
   { id: 'armor', label: 'Armor' },
@@ -300,7 +307,7 @@ export function editHero(roster: Roster, heroId: string, draft: HeroDraft): Rost
   }
 }
 
-export function setHeroProgress(roster: Roster, heroId: string, progress: Partial<Pick<Hero, 'game' | 'holdings' | 'pets' | 'war' | 'story' | 'plan' | 'streak' | 'achievements' | 'home'>>): Roster {
+export function setHeroProgress(roster: Roster, heroId: string, progress: Partial<Pick<Hero, 'appearance' | 'game' | 'holdings' | 'pets' | 'war' | 'story' | 'plan' | 'streak' | 'achievements' | 'home'>>): Roster {
   return { ...roster, heroes: roster.heroes.map((hero) => (hero.id === heroId ? { ...hero, ...progress } : hero)) }
 }
 

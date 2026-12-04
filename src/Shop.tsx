@@ -4,7 +4,7 @@ import Emblem from './Emblem'
 import type { Appearance, Hero } from './hero'
 import ItemSprite from './ItemSprite'
 import MarketScene from './MarketScene'
-import { merchantVoice, stallIsEmpty } from './merchantVoice'
+import { merchantVoice } from './merchantVoice'
 import Portrait from './Portrait'
 import TypedText from './TypedText'
 import { SHOP_ITEMS, checkPurchase, seededRandom, stockLeft, type PurchaseCheck, type ShopCategory, type ShopItem } from './wares'
@@ -47,7 +47,6 @@ function Shop({ hero, today, onBuy }: ShopProps) {
   const [category, setCategory] = useState<ShopCategory>('kingdom')
   const [selected, setSelected] = useState<ShopItem | null>(null)
   const voice = useMemo(() => merchantVoice(hero.story), [hero.story])
-  const merchantGone = stallIsEmpty(hero.story)
   const [speech, setSpeech] = useState(() => ({ id: 0, text: pickLine(voice.greetings, `${today}:greeting`) }))
   const [doneSpeaking, setDoneSpeaking] = useState(false)
   const [chatter, setChatter] = useState<Chatter | null>(null)
@@ -127,7 +126,12 @@ function Shop({ hero, today, onBuy }: ShopProps) {
   return (
     <div className="shop">
       <div className="market">
-        <MarketScene merchantPleased={merchantPleased} merchantGone={merchantGone} fillScreen />
+        <MarketScene
+          merchantPleased={merchantPleased}
+          keeper={voice.keeper === 'hero' ? hero.appearance : voice.keeper}
+          lanternLit={voice.lanternLit}
+          fillScreen
+        />
         <p className="purse" aria-label={`Your purse: ${hero.game.coins} coins`}>
           <span className="coin-icon" aria-hidden="true" /> {hero.game.coins}
         </p>

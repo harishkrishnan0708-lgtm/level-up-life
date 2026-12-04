@@ -54,6 +54,9 @@ export interface Condition {
   knows?: string
 }
 
+/** One condition, or several that must all hold, e.g. Tamsin still at the hero's side and Wren rescued. */
+export type When = Condition | readonly Condition[]
+
 export const CHARACTERS: readonly Character[] = ['holt', 'brannoc', 'wick', 'mordrake', 'morwen', 'gorrak', 'aldric', 'mags', 'ysolde', 'ione', 'tamsin', 'wren']
 
 export function newCastState(): CastState {
@@ -89,7 +92,11 @@ export function develop(cast: CastState, change: Development): CastState {
   }
 }
 
-export function meets(condition: Condition, cast: CastState): boolean {
+export function meets(when: When, cast: CastState): boolean {
+  if (Array.isArray(when)) {
+    return when.every((condition: Condition) => meets(condition, cast))
+  }
+  const condition = when as Condition
   const { standing, bond, stage } = cast[condition.who]
   return (
     (!condition.standing || condition.standing.includes(standing)) &&
@@ -142,7 +149,14 @@ export const CHARACTER_FACTS: Record<string, { who: Character; text: string }> =
   'morwen-fair': { who: 'morwen', text: 'Went to the Harvest Fair with you.' },
   'brannoc-fair': { who: 'brannoc', text: 'Went to the Harvest Fair with you.' },
   'tamsin-fair': { who: 'tamsin', text: 'Went to the Harvest Fair with you.' },
+  'morwen-left': { who: 'morwen', text: 'Couldn’t look at you after you put out Wick’s light, and walked away for good.' },
+  'brannoc-left': { who: 'brannoc', text: 'Saw the old king’s look on your face after you put out Wick’s light, and left your army for good.' },
+  'tamsin-left': { who: 'tamsin', text: 'Couldn’t stand beside you after you put out Wick’s light, and left the army for good.' },
   'wick-moth': { who: 'wick', text: 'Was the Moth all along: the friendly merchant who armed every side, and sold the light.' },
+  'wick-let-go': { who: 'wick', text: 'You let him go down his stair, and the oil stopped running. Nobody knows where he went.' },
+  'wick-paid': { who: 'wick', text: 'You paid his old price: every coin you had, and every stone of your kingdom. He left this land for good.' },
+  'wick-teacher': { who: 'wick', text: 'Gave you his gloves and his stall. His voice still speaks from the lantern, teaching you the trade.' },
+  'wick-dead': { who: 'wick', text: 'You put out his light yourself. Something of it stayed in your eyes.' },
   'wick-hand': { who: 'wick', text: 'Wrote every one of the Moth’s letters in the same neat hand as the price cards on his stall.' },
   'wren-watch': { who: 'wren', text: 'You left two of yours on the stair under the town where he was kept, to see who came down.' },
   'wren-seal': { who: 'wren', text: 'You sealed the tunnels where he was kept, and brought him up into the sky.' },

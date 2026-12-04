@@ -20,7 +20,8 @@ import { MANNERISMS, SPEAKER_NAMES, characterLook, type CastState } from './cast
 import { FIDGET_CHANCE, FIDGETS, IDLE_STANCES, isStanding, nextStance, type IdleStance } from './idleStances'
 import { hasStoryFigure, paintStoryFigure, storyFigureAnchors, type PoseBlend } from './storyFigures'
 import { SCENE_LIGHTS, cameraZoom, litFigure, sceneDetail, scenePixelsAcross, type SceneLight } from './sceneLight'
-import type { Actor, SceneId, Speaker, Staging } from './story'
+import { playSound } from './sounds'
+import type { Actor, SceneId, Shot, Speaker, Staging } from './story'
 import {
   CAMPFIRE,
   DUNGEON_LAMPS,
@@ -1253,50 +1254,85 @@ function GroundShadow() {
   )
 }
 
+/** Where a pair stands in an animated moment: a step closer for the close-up, face to face for the kiss. */
+const SHOT_MARKS: Record<Shot, readonly number[]> = { 'close-up': [44, 56], kiss: [45.5, 54.5] }
+
+/** The moths that circle the pair in a kiss: where each starts on its loop, in seconds. */
+const LOVE_MOTHS = [0, -0.8, -1.7, -2.5, -3.3, -4.2, -5]
+
+/** Glowing moths looping round the two faces, each a little out of step with the others. */
+function CirclingMoths() {
+  return (
+    <div className="love-moths" aria-hidden="true">
+      {LOVE_MOTHS.map((delay, index) => (
+        <span key={delay} className="love-moth" style={{ animationDelay: `${delay}s, ${delay - 1.4}s`, animationDuration: `${2.6 + (index % 3) * 0.4}s` }} />
+      ))}
+    </div>
+  )
+}
+
+/** Plays the confession tune once, as the camera starts to push in. */
+function useMomentMusic(shot: Shot | undefined) {
+  const previous = useRef<Shot | undefined>(undefined)
+  useEffect(() => {
+    if (shot && !previous.current) {
+      playSound('confession')
+    }
+    previous.current = shot
+  }, [shot])
+}
+
 /** The scene a story line plays out in: a setting with a little life in it, and the cast standing in front. */
 function StoryStage({ staging, speaker, hero, cast, typing, heroAge }: StoryStageProps) {
-  const { scene, cast: onStage } = staging
-  const marks = STAGE_MARKS[onStage.length] ?? []
+  const { scene, cast: onStage, shot } = staging
+  const marks = (shot && onStage.length === 2 ? SHOT_MARKS[shot] : STAGE_MARKS[onStage.length]) ?? []
+  useMomentMusic(shot)
   // Figures are sized so their pixels match the scene's exactly.
   const figureWidth = `${(FIGURE_WIDTH / scenePixelsAcross(scene)) * 100}%`
   return (
-    <div className="story-stage-scene">
-      {/* A new place fades in, so each change of scene reads as a cut. */}
-      <div key={scene} className="scene-backdrop" style={{ transform: `scale(${cameraZoom(scene)})` }}>
-        {scene === 'market' ? (
-          <MarketScene merchantPleased={false} />
-        ) : (
-          <PaintedSetting scene={scene} />
-        )}
-      </div>
-      {onStage.map((actor, index) => {
-        const facing = facingOf(index, onStage, speaker)
-        return (
-          <div
-            key={actor}
-            className={`actor${speaker === actor ? ' speaking' : speaker && speaker !== 'narrator' ? ' listening' : ''}`}
-            style={{ left: `${marks[index]}%`, width: figureWidth }}
-          >
-            <GroundShadow />
-            {/* Wick's older portrait can't breathe, so he sways gently instead. */}
-            <div className={`actor-sway${actor === 'wick' ? ' swaying' : ''}`} style={{ animationDelay: `${-index * 0.9}s` }}>
-              <ActorFigure
-                actor={actor}
-                pose={staging.poses[actor]}
-                mood={staging.moods[actor]}
-                talking={typing && speaker === actor}
-                hero={hero}
-                cast={cast}
-                age={actor === 'hero' ? heroAge : actor === 'wren' ? 'child' : undefined}
-                facing={facing}
-                light={SCENE_LIGHTS[scene]}
-                showMannerism={speaker !== actor}
-                detail={sceneDetail(scene)}
-              />
+    <div className={`story-stage-scene${shot ? ` shot-${shot}` : ''}`}>
+      {/* In an animated moment the camera pushes in on the faces; otherwise it holds still. */}
+      <div className="stage-camera">
+        {/* A new place fades in, so each change of scene reads as a cut. */}
+        <div key={scene} className="scene-backdrop" style={{ transform: `scale(${cameraZoom(scene)})` }}>
+          {scene === 'market' ? (
+            <MarketScene merchantPleased={false} />
+          ) : (
+            <PaintedSetting scene={scene} />
+          )}
+        </div>
+        {onStage.map((actor, index) => {
+          const facing = facingOf(index, onStage, speaker)
+          return (
+            <div
+              key={actor}
+              className={`actor${speaker === actor ? ' speaking' : speaker && speaker !== 'narrator' ? ' listening' : ''}`}
+              style={{ left: `${marks[index]}%`, width: figureWidth }}
+            >
+              <GroundShadow />
+              {/* Wick's older portrait can't breathe, so he sways gently instead. */}
+              <div className={`actor-sway${actor === 'wick' ? ' swaying' : ''}`} style={{ animationDelay: `${-index * 0.9}s` }}>
+                <ActorFigure
+                  actor={actor}
+                  pose={staging.poses[actor]}
+                  mood={staging.moods[actor]}
+                  talking={typing && speaker === actor}
+                  hero={hero}
+                  cast={cast}
+                  age={actor === 'hero' ? heroAge : actor === 'wren' ? 'child' : undefined}
+                  facing={facing}
+                  light={SCENE_LIGHTS[scene]}
+                  showMannerism={speaker !== actor}
+                  detail={sceneDetail(scene)}
+                />
+              </div>
             </div>
-          </div>
-        )
-      })}
+          )
+        })}
+        {shot === 'kiss' && <CirclingMoths />}
+      </div>
+      <div className="cinema-bar top" aria-hidden="true" />
+      <div className="cinema-bar bottom" aria-hidden="true" />
     </div>
   )
 }

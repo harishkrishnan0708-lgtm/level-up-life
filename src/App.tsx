@@ -7,6 +7,7 @@ import { awardAchievements, newlyEarned, type Achievement } from './achievements
 import CharacterCreator from './CharacterCreator'
 import EggIcon from './EggIcon'
 import Emblem from './Emblem'
+import { FINALE_CHAPTER, applyFinale, finaleEnding } from './finale'
 import { companionAt, levelProgress, rankName, toLocalDay, toggleQuest, type Quest } from './game'
 import HeroMenu from './HeroMenu'
 import Kingdom from './Kingdom'
@@ -377,7 +378,10 @@ function App() {
   function handleStoryChoice(chapterId: string, optionId: string) {
     const current = activeHero(latestRoster.current)
     if (current) {
-      updateRoster(setHeroProgress(latestRoster.current, current.id, { story: chooseOption(current.story, chapterId, optionId) }))
+      const story = chooseOption(current.story, chapterId, optionId)
+      // The finale's choice reaches past the story: it can empty the purse and the kingdom, or change the hero's eyes.
+      const ending = chapterId === FINALE_CHAPTER && story !== current.story ? finaleEnding(story) : null
+      updateRoster(setHeroProgress(latestRoster.current, current.id, { story, ...(ending ? applyFinale(current, ending) : {}) }))
     }
   }
 

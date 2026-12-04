@@ -11,7 +11,8 @@ describe('sounds', () => {
   it('keeps every sound short, audible, and quiet enough not to startle', () => {
     for (const [name, { notes, volume }] of Object.entries(SOUNDS)) {
       const length = notes.reduce((total, [, ms]) => total + ms, 0)
-      expect(length, name).toBeLessThanOrEqual(1200)
+      // Sound effects stay short; the one melody, for a confession scene, plays under a few seconds of camera work.
+      expect(length, name).toBeLessThanOrEqual(name === 'confession' ? 5000 : 1200)
       expect(volume, name).toBeGreaterThan(0)
       expect(volume, name).toBeLessThanOrEqual(0.15)
       for (const [midi] of notes) {

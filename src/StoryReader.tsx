@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import type { Hero } from './hero'
 import { SPEAKER_NAMES, meets } from './cast'
-import { CHAPTERS, castState, chapterLabel, chapterScript, markRead, playMoments, stagingAt, unlockHint, type Chapter } from './story'
+import { CHAPTERS, castState, chapterLabel, chapterScript, markRead, playMoments, stagingAt, unlockHint, type Chapter, type StoryOption } from './story'
 import { bestStreakSoFar } from './streak'
 import StoryStage from './StoryStage'
 import TypedText from './TypedText'
@@ -29,6 +29,8 @@ function StoryReader({ chapter, hero, onChoose, onFinish, onClose }: StoryReader
   const [index, setIndex] = useState(0)
   const [typed, setTyped] = useState(false)
   const markTyped = useCallback(() => setTyped(true), [])
+  // A choice that changes the game itself waits here for the player to confirm it.
+  const [confirming, setConfirming] = useState<StoryOption | null>(null)
 
   const choicePending = choiceAt !== null && !choiceId
   const choosing = choicePending && index >= lines.length
@@ -70,7 +72,7 @@ function StoryReader({ chapter, hero, onChoose, onFinish, onClose }: StoryReader
 
       {finished ? (
         <section className="story-end">
-          <p className="story-act">End of {chapter.interlude ? 'the interlude' : chapterLabel(chapter)}</p>
+          <p className="story-act">{nextChapter ? `End of ${chapter.interlude ? 'the interlude' : chapterLabel(chapter)}` : 'The end of the Chronicle'}</p>
           <h3>{chapter.title}</h3>
           {chosen && <p className="story-chose">You chose: {chosen.label.toLowerCase()}.</p>}
           {nextChapter && (
@@ -96,12 +98,30 @@ function StoryReader({ chapter, hero, onChoose, onFinish, onClose }: StoryReader
             />
           </div>
           <section className={`story-box${line.speaker === 'narrator' && !choosing ? ' story-narration' : ''}`} aria-live="polite">
-            {choosing && chapter.choice ? (
+            {choosing && confirming?.warning ? (
+              <>
+                <p className="story-prompt">{confirming.label}?</p>
+                <p className="story-warning">{confirming.warning}</p>
+                <div className="story-options">
+                  <button type="button" className="button-primary" onClick={() => onChoose(confirming.id)}>
+                    Yes, I’m sure
+                  </button>
+                  <button type="button" className="button-secondary" onClick={() => setConfirming(null)}>
+                    Go back
+                  </button>
+                </div>
+              </>
+            ) : choosing && chapter.choice ? (
               <>
                 <p className="story-prompt">{chapter.choice.prompt}</p>
                 <div className="story-options">
                   {chapter.choice.options.filter((option) => !option.when || meets(option.when, cast)).map((option) => (
-                    <button key={option.id} type="button" className="button-secondary" onClick={() => onChoose(option.id)}>
+                    <button
+                      key={option.id}
+                      type="button"
+                      className="button-secondary"
+                      onClick={() => (option.warning ? setConfirming(option) : onChoose(option.id))}
+                    >
                       {option.label}
                     </button>
                   ))}
@@ -111,7 +131,7 @@ function StoryReader({ chapter, hero, onChoose, onFinish, onClose }: StoryReader
             ) : (
               <>
                 {speakerName && <p className="story-speaker">{speakerName}</p>}
-                <TypedText key={index} text={line.text.replaceAll('{hero}', hero.name)} onDone={markTyped} />
+                <TypedText key={index} text={line.text.replaceAll('{hero}', hero.name)} onDone={markTyped} quiet={Boolean(line.shot)} />
                 {asking ? (
                   // What you say back, picked like a visual novel once the line has finished.
                   typed && (

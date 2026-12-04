@@ -660,8 +660,29 @@ function paintLeftBehind(grid: PixelGrid): void {
   grid.rect(116, 147, 117, 147, '#8a7034')
 }
 
-/** The near side of the street, with Wick at his stall, or, once he has gone, only what he left behind. */
-export function paintNearStreet(phase: DayPhase = 'night', merchantGone = false): PixelGrid {
+/** Who stands behind the stall's counter: Wick, nobody (only what he left behind), or a new keeper's figure. */
+export type StallKeeper = 'wick' | 'nobody' | PixelGrid
+
+/** Where a new keeper stands behind the counter, in market cells: centred, with the counter hiding them below the chest. */
+const KEEPER_SPOT = { left: 68, top: 90 }
+/** Story figures are drawn at half the market's scale, so a keeper is doubled to stand as tall as Wick did. */
+const KEEPER_SCALE = 2
+
+/** Draws a sprite `scale` times larger, each of its fine pixels becoming a square block. */
+function stampScaled(target: PixelGrid, sprite: PixelGrid, left: number, top: number, scale: number): void {
+  const d = target.detail
+  for (let y = 0; y < sprite.pixelHeight * scale; y++) {
+    for (let x = 0; x < sprite.pixelWidth * scale; x++) {
+      const color = sprite.pixel(Math.floor(x / scale), Math.floor(y / scale))
+      if (color) {
+        target.setPixel(left * d + x, top * d + y, color)
+      }
+    }
+  }
+}
+
+/** The near side of the street, with whoever keeps the stall, or, once Wick has gone, only what he left behind. */
+export function paintNearStreet(phase: DayPhase = 'night', keeper: StallKeeper = 'wick'): PixelGrid {
   const grid = new PixelGrid(MARKET_WIDTH, MARKET_HEIGHT, MARKET_DETAIL)
   const house = paintHouse()
   stamp(grid, house, 0, 0)
@@ -682,11 +703,13 @@ export function paintNearStreet(phase: DayPhase = 'night', merchantGone = false)
   }
 
   paintStall(grid)
-  if (!merchantGone) {
+  if (keeper === 'wick') {
     stamp(grid, paintWick(), 0, 0)
+  } else if (keeper !== 'nobody') {
+    stampScaled(grid, keeper, KEEPER_SPOT.left, KEEPER_SPOT.top, KEEPER_SCALE)
   }
   paintCounter(grid)
-  if (merchantGone) {
+  if (keeper === 'nobody') {
     paintLeftBehind(grid)
   }
   relightGrid(grid, phase)
