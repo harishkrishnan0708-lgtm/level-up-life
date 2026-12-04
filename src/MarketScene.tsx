@@ -148,26 +148,29 @@ function Glow({ cx, cy, radii }: { cx: number; cy: number; radii: readonly numbe
 interface MarketSceneProps {
   /** Brightens the merchant's eyes for a moment, e.g. after a sale. */
   merchantPleased: boolean
+  /** Wick has left: no eyes or gloves, the stall lantern blown out, and his card and coin box on the counter. */
+  merchantGone?: boolean
   /** Filling a tall screen, so it crops off the sky rather than the stall and counter. */
   fillScreen?: boolean
 }
 
 /** The market seen from in front of Wick's stall, in pixel art, at the real time of day. */
-function MarketScene({ merchantPleased, fillScreen = false }: MarketSceneProps) {
+function MarketScene({ merchantPleased, merchantGone = false, fillScreen = false }: MarketSceneProps) {
   const hour = useHour()
   const phase = dayPhase(hour)
   const lamplit = isLamplit(phase)
   // The sun moves through the day, so daytime skies are painted per hour.
   const far = cachedImage(phase === 'day' ? `far-day-${hour}` : `far-${phase}`, () => paintFarStreet(phase, hour))
-  const near = cachedImage(`near-${phase}`, () => paintNearStreet(phase))
+  const near = cachedImage(`near-${phase}${merchantGone ? '-empty' : ''}`, () => paintNearStreet(phase, merchantGone))
+  const stallLit = lamplit && !merchantGone
   const sprites = useMemo(
     () => ({
       stringLantern: toRuns(paintStringLantern(phase)),
-      stallLantern: toRuns(paintStallLantern(phase)),
+      stallLantern: toRuns(paintStallLantern(phase, stallLit)),
       windows: HOUSE_WINDOWS.map(({ width, height, glass }) => toRuns(paintHouseWindow(width, height, glass, phase))),
       townsfolk: PASSERSBY.map((person) => toRuns(paintTownsperson(person, phase))),
     }),
-    [phase],
+    [phase, stallLit],
   )
   return (
     <svg
@@ -215,31 +218,34 @@ function MarketScene({ merchantPleased, fillScreen = false }: MarketSceneProps) 
       ))}
 
       {/* Wick's gloved hands on the counter; now and then he rubs them together, pleased with himself */}
-      {WICK_HANDS.map(([x, y], index) => (
-        <g key={x} className={index ? 'glove-right' : 'glove-left'}>
-          <Pixels runs={WICK_GLOVE} x={(x - 6) * MARKET_PIXEL} y={(y - 4) * MARKET_PIXEL} />
-        </g>
-      ))}
-
-      {/* Wick's eyes: the face is never seen, only these */}
-      <g className={`merchant-eyes${merchantPleased ? ' pleased' : ''}`}>
-        {WICK_EYES.map(([x, y]) => (
-          <g key={x}>
-            <Pixels runs={EYE_GLOW} x={(x - 1) * MARKET_PIXEL} y={(y - 1) * MARKET_PIXEL} className="eye-glow" />
-            <g className="merchant-eye">
-              <Pixels runs={EYE} x={x * MARKET_PIXEL} y={y * MARKET_PIXEL} />
-            </g>
+      {!merchantGone &&
+        WICK_HANDS.map(([x, y], index) => (
+          <g key={x} className={index ? 'glove-right' : 'glove-left'}>
+            <Pixels runs={WICK_GLOVE} x={(x - 6) * MARKET_PIXEL} y={(y - 4) * MARKET_PIXEL} />
           </g>
         ))}
-      </g>
+
+      {/* Wick's eyes: the face is never seen, only these */}
+      {!merchantGone && (
+        <g className={`merchant-eyes${merchantPleased ? ' pleased' : ''}`}>
+          {WICK_EYES.map(([x, y]) => (
+            <g key={x}>
+              <Pixels runs={EYE_GLOW} x={(x - 1) * MARKET_PIXEL} y={(y - 1) * MARKET_PIXEL} className="eye-glow" />
+              <g className="merchant-eye">
+                <Pixels runs={EYE} x={x * MARKET_PIXEL} y={y * MARKET_PIXEL} />
+              </g>
+            </g>
+          ))}
+        </g>
+      )}
 
       {/* The lantern lighting the stall */}
-      <g className={lamplit ? 'flicker' : undefined}>
-        {lamplit && <Glow cx={STALL_LANTERN_SPOT[0] + 3} cy={STALL_LANTERN_SPOT[1] + 5} radii={[22, 15, 9]} />}
+      <g className={stallLit ? 'flicker' : undefined}>
+        {stallLit && <Glow cx={STALL_LANTERN_SPOT[0] + 3} cy={STALL_LANTERN_SPOT[1] + 5} radii={[22, 15, 9]} />}
         <Pixels runs={sprites.stallLantern} x={STALL_LANTERN_SPOT[0] * MARKET_PIXEL} y={STALL_LANTERN_SPOT[1] * MARKET_PIXEL} />
       </g>
       {/* Moths drawn to the stall lantern, as moths are */}
-      {lamplit &&
+      {stallLit &&
         LANTERN_MOTHS.map(({ dx, dy, delay }) => (
           <g key={delay} transform={`translate(${(STALL_LANTERN_SPOT[0] + 3 + dx) * MARKET_PIXEL} ${(STALL_LANTERN_SPOT[1] + 4 + dy) * MARKET_PIXEL})`}>
             <g className="moth" style={{ animationDelay: `${delay}s` }}>

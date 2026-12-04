@@ -637,7 +637,31 @@ function paintCounter(grid: PixelGrid): void {
   })
 }
 
-export function paintNearStreet(phase: DayPhase = 'night'): PixelGrid {
+/** What Wick left on his counter when he went: his last card, pinned down with a tack, and a coin box beside it. */
+function paintLeftBehind(grid: PixelGrid): void {
+  const d = grid.detail
+  // The card, cream with a red tack, written over in tiny neat lines.
+  grid.rect(93, 142, 105, 148, '#e8dcc0')
+  grid.rect(93, 148, 105, 148, '#b8a888')
+  finely(grid, 93, 142, 105, 148, (px, py) => {
+    const line = py - 143 * d
+    if (line >= 1 && line % 3 === 0 && line < 5 * d && px > 94 * d && px < (line === 3 * d + 3 ? 101 : 104) * d && grain(px, py) > 0.25) {
+      return '#4a3a2a'
+    }
+    return null
+  })
+  grid.rect(98, 142, 99, 142, '#b03028')
+  // The coin box: dark iron-bound wood with a brass slot in its lid.
+  grid.rect(112, 143, 121, 148, '#4a3220')
+  grid.rect(112, 143, 121, 143, '#6a4a30')
+  grid.rect(112, 146, 121, 146, '#2a2a30')
+  grid.rect(115, 143, 118, 143, '#c9a24e')
+  finely(grid, 115, 143, 118, 143, (px, py) => (py === 143 * d + Math.floor(d / 2) && px > 115 * d && px < 119 * d - 1 ? '#1a120c' : null))
+  grid.rect(116, 147, 117, 147, '#8a7034')
+}
+
+/** The near side of the street, with Wick at his stall, or, once he has gone, only what he left behind. */
+export function paintNearStreet(phase: DayPhase = 'night', merchantGone = false): PixelGrid {
   const grid = new PixelGrid(MARKET_WIDTH, MARKET_HEIGHT, MARKET_DETAIL)
   const house = paintHouse()
   stamp(grid, house, 0, 0)
@@ -658,8 +682,13 @@ export function paintNearStreet(phase: DayPhase = 'night'): PixelGrid {
   }
 
   paintStall(grid)
-  stamp(grid, paintWick(), 0, 0)
+  if (!merchantGone) {
+    stamp(grid, paintWick(), 0, 0)
+  }
   paintCounter(grid)
+  if (merchantGone) {
+    paintLeftBehind(grid)
+  }
   relightGrid(grid, phase)
   return grid
 }
@@ -721,8 +750,9 @@ export function paintStringLantern(phase: DayPhase = 'night'): PixelGrid {
 export const STALL_LANTERN_SPOT: Point = [123, 66]
 
 /** The stall's brass lantern: a domed cap, glass panes round a bright flame, a ring at the bottom. */
-export function paintStallLantern(phase: DayPhase = 'night'): PixelGrid {
-  const colors = lanternColors(phase)
+/** The stall's lantern, lit after dark unless `lit` says it has been blown out. */
+export function paintStallLantern(phase: DayPhase = 'night', lit = isLamplit(phase)): PixelGrid {
+  const colors = lit ? LANTERN_COLORS : UNLIT_LANTERN_COLORS
   const lantern = new PixelGrid(7, 10, MARKET_DETAIL)
   lantern.ellipse(3.5, 1.5, 2.2, 1.5, colors.frame)
   lantern.rect(1, 2, 5, 2, colors.frame)
@@ -737,6 +767,10 @@ export function paintStallLantern(phase: DayPhase = 'night'): PixelGrid {
     return Math.abs(dx) < 2 && dy > -4 && dy < 3 ? colors.core : null
   })
   lantern.setPixel(7, 19, colors.frame)
+  // Blown out after dark, it sits in the same dusk or moonlight as the rest of the street.
+  if (!lit && isLamplit(phase)) {
+    relightGrid(lantern, phase)
+  }
   return lantern
 }
 
