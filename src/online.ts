@@ -4,7 +4,7 @@
  */
 import { initializeApp } from 'firebase/app'
 import { GoogleAuthProvider, getAuth, onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth'
-import { addDoc, collection, doc, getDoc, getDocs, getFirestore, limit, query, runTransaction, serverTimestamp, setDoc, where, type DocumentData } from 'firebase/firestore'
+import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, getFirestore, limit, query, runTransaction, serverTimestamp, setDoc, where, type DocumentData } from 'firebase/firestore'
 import { FIREBASE_CONFIG } from './firebaseConfig'
 import { isKingdomSnapshot, newRaidCode, type KingdomSnapshot, type RaidReport } from './pvp'
 import { isTradeItem, type Trade, type TradeItem } from './trades'
@@ -166,4 +166,39 @@ export function cancelTrade(id: string): Promise<Trade | null> {
 /** Marks the giver's side of an answered trade as done, so their item is received or returned exactly once. */
 export function settleTrade(id: string): Promise<Trade | null> {
   return changeTrade(id, (trade) => trade.status !== 'pending' && !trade.fromSettled && trade.fromUid === auth.currentUser?.uid, { fromSettled: true })
+}
+
+/** The player signed in, if any, once a sign-in from an earlier visit has been restored. */
+export async function signedInUid(): Promise<string | null> {
+  await auth.authStateReady()
+  return auth.currentUser?.uid ?? null
+}
+
+/** What the reminder sender needs to know about the player's day: when to remind them, and whether there's any need. */
+export interface ReminderSettings {
+  time: string
+  timeZone: string
+  name: string
+  streak: number
+  doneDay: string | null
+}
+
+/** Saves the player's daily reminder, and the phone to send it to. */
+export async function saveReminder(uid: string, settings: ReminderSettings, subscription: PushSubscriptionJSON): Promise<void> {
+  const { endpoint, keys } = subscription
+  await setDoc(doc(db, 'reminders', uid), {
+    ...settings,
+    name: settings.name.slice(0, 40),
+    subscription: { endpoint, keys: { p256dh: keys?.p256dh ?? '', auth: keys?.auth ?? '' } },
+    updatedAt: serverTimestamp(),
+  })
+}
+
+/** Tells the sender how the day is going, so no reminder goes out once every quest is done. */
+export async function updateReminderProgress(uid: string, progress: Pick<ReminderSettings, 'name' | 'streak' | 'doneDay'>): Promise<void> {
+  await setDoc(doc(db, 'reminders', uid), { ...progress, name: progress.name.slice(0, 40), updatedAt: serverTimestamp() }, { merge: true })
+}
+
+export async function deleteReminder(uid: string): Promise<void> {
+  await deleteDoc(doc(db, 'reminders', uid))
 }

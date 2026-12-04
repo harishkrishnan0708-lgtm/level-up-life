@@ -2,6 +2,8 @@ import { levelProgress } from './game'
 import { displayName, raceAndClass, type Roster } from './hero'
 import BackupControls from './BackupControls'
 import Portrait from './Portrait'
+import ReminderControls from './ReminderControls'
+import type { DayProgress } from './reminders'
 
 interface HeroMenuProps {
   roster: Roster
@@ -12,10 +14,12 @@ interface HeroMenuProps {
   today: string
   onRestore: (roster: Roster) => void
   onReplayTour: () => void
+  /** How the active hero's day is going, for the daily reminder. */
+  reminderProgress: DayProgress
 }
 
 /** Lists every hero so the player can switch, edit the active one, or create another. */
-function HeroMenu({ roster, onSwitch, onEdit, onCreate, onClose, today, onRestore, onReplayTour }: HeroMenuProps) {
+function HeroMenu({ roster, onSwitch, onEdit, onCreate, onClose, today, onRestore, onReplayTour, reminderProgress }: HeroMenuProps) {
   return (
     <div className="overlay" onClick={onClose}>
       <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="hero-menu-title" onClick={(event) => event.stopPropagation()}>
@@ -51,6 +55,7 @@ function HeroMenu({ roster, onSwitch, onEdit, onCreate, onClose, today, onRestor
           + Create a new hero
         </button>
         <BackupControls roster={roster} today={today} onRestore={onRestore} />
+        <ReminderControls progress={reminderProgress} />
         <button type="button" className="button-secondary small replay-tour" onClick={onReplayTour}>
           Replay the tour
         </button>

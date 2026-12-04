@@ -1,0 +1,28 @@
+# Sends the daily quest reminders. Copied into the public repository's .github/workflows by
+# scripts/publish-public-copy.sh, and run there, where its two secrets are set.
+name: Send daily reminders
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install the sender's tools
+        run: npm install --no-save --no-package-lock firebase-admin@13 web-push@3
+      - name: Send what's due
+        run: node scripts/send-reminders.ts
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}

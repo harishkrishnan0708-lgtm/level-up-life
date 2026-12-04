@@ -44,6 +44,7 @@ import TabBackdrop from './TabBackdrop'
 import Journal from './Journal'
 import { allQuests, isPerfectDay, type QuestPlan } from './questPlan'
 import QuestPlanner from './QuestPlanner'
+import { syncReminderProgress, type DayProgress } from './reminders'
 import GuideCard from './GuideCard'
 import { GUIDE_STEPS, guideDone, markGuideDone } from './guide'
 import StreakFlame from './StreakFlame'
@@ -123,6 +124,15 @@ const CELEBRATION_SOUNDS: Record<Celebration['kind'], SoundName> = {
   streak: 'streak',
   achievements: 'achievement',
   building: 'levelUp',
+}
+
+/** How a hero's day is going, as the daily reminder needs to know it: their streak, and whether every quest is done. */
+function reminderProgressOf(hero: Hero): DayProgress {
+  return {
+    name: hero.name,
+    streak: currentStreak(hero.streak, hero.game, hero.plan).days,
+    doneDay: isPerfectDay(hero.game, hero.plan) ? hero.game.day : null,
+  }
 }
 
 const OUTCOME_SOUNDS: Record<NonNullable<Siege['outcome']>['kind'], SoundName> = { victory: 'victory', defeat: 'defeat', stalemate: 'stalemate' }
@@ -270,6 +280,8 @@ function App() {
       eggRules,
     )
     updateRoster(setHeroProgress(latestRoster.current, current.id, { game: updatedGame, pets: petOutcome.state, streak }))
+    // Tell the reminder sender how today is going, so no nudge arrives once every quest is done.
+    void syncReminderProgress(reminderProgressOf({ ...current, game: updatedGame, streak }))
 
     const xp = Math.abs(updatedGame.totalXp - current.game.totalXp)
     const undoneCoins = (current.game.earnedCoins?.[quest.id] ?? quest.coins) + (current.game.earnedBonusCoins?.[quest.id] ?? 0)
@@ -785,6 +797,7 @@ function App() {
             setScreen({ kind: 'main' })
             goToGuideStep(0)
           }}
+          reminderProgress={hero ? reminderProgressOf(hero) : { name: 'Hero', streak: 0, doneDay: null }}
         />
       )}
 
