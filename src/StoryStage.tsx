@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Hero } from './hero'
 import MarketScene from './MarketScene'
 import { paintWickPortrait } from './marketPixels'
@@ -1254,6 +1254,57 @@ function GroundShadow() {
   )
 }
 
+interface StageActorProps {
+  actor: Actor
+  /** Where they stand, as a percentage across the stage. */
+  mark: number
+  width: string
+  /** Extra classes, each with a leading space: speaking, listening, or walking on or off. */
+  className: string
+  facing: StageFacing
+  pose: Pose
+  mood: Expression
+  talking: boolean
+  /** Whether to draw their habit, like Holt's pipe smoke, which they drop while speaking. */
+  showMannerism: boolean
+  swayDelay: number
+  hero: Hero
+  cast: CastState
+  scene: SceneId
+  heroAge?: 'child' | 'teen'
+  onAnimationEnd?: () => void
+}
+
+/** One character on stage, standing at their mark, or walking on or off it. */
+function StageActor({ actor, mark, width, className, facing, pose, mood, talking, showMannerism, swayDelay, hero, cast, scene, heroAge, onAnimationEnd }: StageActorProps) {
+  return (
+    <div
+      className={`actor${className}`}
+      style={{ left: `${mark}%`, width }}
+      // Only the walk's own animation ends the walk, not the figure's breathing or swaying inside it.
+      onAnimationEnd={(event) => event.target === event.currentTarget && onAnimationEnd?.()}
+    >
+      <GroundShadow />
+      {/* Wick's older portrait can't breathe, so he sways gently instead. */}
+      <div className={`actor-sway${actor === 'wick' ? ' swaying' : ''}`} style={{ animationDelay: `${swayDelay}s` }}>
+        <ActorFigure
+          actor={actor}
+          pose={pose}
+          mood={mood}
+          talking={talking}
+          hero={hero}
+          cast={cast}
+          age={actor === 'hero' ? heroAge : actor === 'wren' ? 'child' : undefined}
+          facing={facing}
+          light={SCENE_LIGHTS[scene]}
+          showMannerism={showMannerism}
+          detail={sceneDetail(scene)}
+        />
+      </div>
+    </div>
+  )
+}
+
 /** Where a pair stands in an animated moment: a step closer for the close-up, face to face for the kiss. */
 const SHOT_MARKS: Record<Shot, readonly number[]> = { 'close-up': [44, 56], kiss: [45.5, 54.5] }
 
@@ -1282,10 +1333,58 @@ function useMomentMusic(shot: Shot | undefined) {
   }, [shot])
 }
 
+/** Which edge of the stage is nearer to a mark, for walking on or off. */
+const nearerSide = (mark: number): 'left' | 'right' => (mark <= 50 ? 'left' : 'right')
+
+/** Someone walking off the stage after their part in the scene is over. */
+interface Leaver {
+  actor: Actor
+  /** Where they stood, as a percentage across the stage. */
+  mark: number
+}
+
+/** Who is on stage, as last drawn: comparing it with the next line shows who walks off and who walks on. */
+interface StagePresence {
+  scene: SceneId
+  cast: readonly Actor[]
+  marks: readonly number[]
+  leavers: readonly Leaver[]
+  arrivers: readonly Actor[]
+}
+
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/**
+ * Tracks the cast from line to line within a scene: anyone who drops out walks off toward the nearer edge, and anyone
+ * new walks in from the side they'll stand on. A change of scene is a cut, so nobody walks then.
+ */
+function useStagePresence(scene: SceneId, onStage: readonly Actor[], marks: readonly number[]) {
+  const [presence, setPresence] = useState<StagePresence>({ scene, cast: onStage, marks, leavers: [], arrivers: [] })
+  const changed = presence.scene !== scene || presence.cast.join() !== onStage.join()
+  if (changed) {
+    // Adjusting state while rendering, as React recommends for reacting to changed props: the walk starts on this draw.
+    const walking = presence.scene === scene && !prefersReducedMotion()
+    const leavers = walking
+      ? [
+          ...presence.leavers.filter(({ actor }) => !onStage.includes(actor)),
+          ...presence.cast.filter((actor) => !onStage.includes(actor)).map((actor) => ({ actor, mark: presence.marks[presence.cast.indexOf(actor)] })),
+        ]
+      : []
+    const arrivers = walking ? onStage.filter((actor) => !presence.cast.includes(actor)) : []
+    setPresence({ scene, cast: onStage, marks, leavers, arrivers })
+  } else if (presence.marks.join() !== marks.join()) {
+    setPresence({ ...presence, marks })
+  }
+  const walkedOff = useCallback((actor: Actor) => setPresence((current) => ({ ...current, leavers: current.leavers.filter((leaver) => leaver.actor !== actor) })), [])
+  const walkedIn = useCallback((actor: Actor) => setPresence((current) => ({ ...current, arrivers: current.arrivers.filter((arriver) => arriver !== actor) })), [])
+  return { leavers: changed ? [] : presence.leavers, arrivers: changed ? [] : presence.arrivers, walkedOff, walkedIn }
+}
+
 /** The scene a story line plays out in: a setting with a little life in it, and the cast standing in front. */
 function StoryStage({ staging, speaker, hero, cast, typing, heroAge }: StoryStageProps) {
   const { scene, cast: onStage, shot } = staging
   const marks = (shot && onStage.length === 2 ? SHOT_MARKS[shot] : STAGE_MARKS[onStage.length]) ?? []
+  const { leavers, arrivers, walkedOff, walkedIn } = useStagePresence(scene, onStage, marks)
   useMomentMusic(shot)
   // Figures are sized so their pixels match the scene's exactly.
   const figureWidth = `${(FIGURE_WIDTH / scenePixelsAcross(scene)) * 100}%`
@@ -1302,31 +1401,50 @@ function StoryStage({ staging, speaker, hero, cast, typing, heroAge }: StoryStag
           )}
         </div>
         {onStage.map((actor, index) => {
-          const facing = facingOf(index, onStage, speaker)
+          const arriving = arrivers.includes(actor) ? nearerSide(marks[index]) : null
           return (
-            <div
-              key={actor}
-              className={`actor${speaker === actor ? ' speaking' : speaker && speaker !== 'narrator' ? ' listening' : ''}`}
-              style={{ left: `${marks[index]}%`, width: figureWidth }}
-            >
-              <GroundShadow />
-              {/* Wick's older portrait can't breathe, so he sways gently instead. */}
-              <div className={`actor-sway${actor === 'wick' ? ' swaying' : ''}`} style={{ animationDelay: `${-index * 0.9}s` }}>
-                <ActorFigure
-                  actor={actor}
-                  pose={staging.poses[actor]}
-                  mood={staging.moods[actor]}
-                  talking={typing && speaker === actor}
-                  hero={hero}
-                  cast={cast}
-                  age={actor === 'hero' ? heroAge : actor === 'wren' ? 'child' : undefined}
-                  facing={facing}
-                  light={SCENE_LIGHTS[scene]}
-                  showMannerism={speaker !== actor}
-                  detail={sceneDetail(scene)}
-                />
-              </div>
-            </div>
+            <StageActor
+              key={`${scene}-${actor}`}
+              actor={actor}
+              mark={marks[index]}
+              width={figureWidth}
+              className={`${speaker === actor ? ' speaking' : speaker && speaker !== 'narrator' ? ' listening' : ''}${arriving ? ` walk-on-${arriving}` : ''}`}
+              // Walking on, they face the way they're going; once there, they face the others.
+              facing={arriving ? (arriving === 'left' ? 'right' : 'left') : facingOf(index, onStage, speaker)}
+              pose={staging.poses[actor]}
+              mood={staging.moods[actor]}
+              talking={typing && speaker === actor}
+              showMannerism={speaker !== actor}
+              swayDelay={-index * 0.9}
+              hero={hero}
+              cast={cast}
+              scene={scene}
+              heroAge={heroAge}
+              onAnimationEnd={arriving ? () => walkedIn(actor) : undefined}
+            />
+          )
+        })}
+        {leavers.map(({ actor, mark }) => {
+          const side = nearerSide(mark)
+          return (
+            <StageActor
+              key={`${scene}-${actor}-leaving`}
+              actor={actor}
+              mark={mark}
+              width={figureWidth}
+              className={` walk-off-${side}`}
+              facing={side}
+              pose="stand"
+              mood={staging.moods[actor]}
+              talking={false}
+              showMannerism
+              swayDelay={0}
+              hero={hero}
+              cast={cast}
+              scene={scene}
+              heroAge={heroAge}
+              onAnimationEnd={() => walkedOff(actor)}
+            />
           )
         })}
         {shot === 'kiss' && <CirclingMoths />}

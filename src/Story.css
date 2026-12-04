@@ -196,7 +196,9 @@
   /* Feet a few scene pixels above the bottom edge; the width is set inline so figure pixels match the scene's. */
   bottom: 2.5%;
   transform: translateX(-50%);
+  /* Everyone already on stage steps over to their new place when someone joins or leaves. */
   transition:
+    left 0.8s ease-in-out,
     transform 0.25s steps(6),
     filter 0.25s steps(6);
 }
@@ -969,6 +971,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .actor,
   .stage-camera,
   .stage-camera .scene-backdrop,
   .shot-close-up .actor,
@@ -979,5 +982,60 @@
 
   .love-moth {
     animation: none;
+  }
+}
+
+/* ── Characters walk on and off the stage instead of popping in and out ── */
+
+.actor.walk-off-left {
+  animation: walk-off-left 1.2s linear forwards;
+}
+
+.actor.walk-off-right {
+  animation: walk-off-right 1.2s linear forwards;
+}
+
+.actor.walk-on-left {
+  /* A beat behind anyone leaving, so the two don't walk through each other; they wait just off stage until then. */
+  animation: walk-on-left 1.1s ease-out 0.4s backwards;
+}
+
+.actor.walk-on-right {
+  /* A beat behind anyone leaving, so the two don't walk through each other; they wait just off stage until then. */
+  animation: walk-on-right 1.1s ease-out 0.4s backwards;
+}
+
+/* A little bob with each step while walking. */
+.actor[class*='walk-'] .actor-sway {
+  animation: walk-step 0.3s steps(2) infinite;
+}
+
+@keyframes walk-off-left {
+  to {
+    transform: translateX(-320%);
+  }
+}
+
+@keyframes walk-off-right {
+  to {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes walk-on-left {
+  from {
+    transform: translateX(-320%);
+  }
+}
+
+@keyframes walk-on-right {
+  from {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes walk-step {
+  50% {
+    transform: translateY(calc(-100% / 46));
   }
 }
