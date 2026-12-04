@@ -5,9 +5,21 @@ import ItemSprite from './ItemSprite'
 import type { Hero } from './hero'
 import { paintTownsperson } from './marketPixels'
 import PixelArt from './PixelArt'
-import { currentStreak } from './streak'
+import { currentStreak, timesDone } from './streak'
 import { villageNote, villagerRoute, villagersFor, type Villager } from './villagers'
-import { FOOD_STORE_LIMIT, KINGDOM_SIZE, KINGDOM_TILE_COUNT, buildingBonuses, foodReady, placedBuildings, seededRandom, type PlacedBuilding } from './wares'
+import {
+  BUILDING_LEVELS,
+  FOOD_STORE_LIMIT,
+  KINGDOM_SIZE,
+  KINGDOM_TILE_COUNT,
+  buildingBonuses,
+  buildingLevel,
+  buildingQuest,
+  foodReady,
+  placedBuildings,
+  seededRandom,
+  type PlacedBuilding,
+} from './wares'
 
 /** The road from the gate to the keep; never built on. */
 const ROAD_TILES = new Set(['3,6', '3,4', '3,2'])
@@ -52,6 +64,14 @@ function Kingdom(props: KingdomProps) {
       )}
     </div>
   )
+}
+
+/** A building's level, how often its quest has been done, and how far it is from the next level. */
+function levelNote(questTimes: number): string {
+  const { level } = buildingLevel(questTimes)
+  const next = BUILDING_LEVELS.find((candidate) => candidate.level === level + 1)
+  const done = `Level ${level}, built up by doing its quest ${questTimes} ${questTimes === 1 ? 'time' : 'times'}`
+  return next ? `${done}. ${next.at - questTimes} more to reach level ${next.level}.` : `${done}. It can grow no grander.`
 }
 
 /** Where a tile's centre is on the map, as percentages across and down. */
@@ -111,6 +131,11 @@ function KingdomMap({ hero, today, onVisitMerchant, onCollectFood }: KingdomProp
   const buildings = placedBuildings(hero.holdings)
   const streakDays = currentStreak(hero.streak, hero.game, hero.plan).days
   const villagers = villagersFor(streakDays)
+  /** How many times a building's quest has been done in all, which sets its level; null for one with no quest. */
+  const questTimes = (itemId: string) => {
+    const quest = buildingQuest(itemId)
+    return quest ? timesDone(hero.streak, hero.game, quest) : null
+  }
   const builtTiles = useMemo(() => new Set(placedBuildings(hero.holdings).map(({ tile }) => tile.join(','))), [hero.holdings])
   const byTile = new Map(buildings.map((building) => [building.tile.join(','), building]))
   const kingdomValue = buildings.reduce((total, building) => total + building.item.price, 0)
@@ -148,6 +173,7 @@ function KingdomMap({ hero, today, onVisitMerchant, onCollectFood }: KingdomProp
                   isEdge ? 'tile-edge' : '',
                   ROAD_TILES.has(key) ? 'tile-road' : '',
                   building ? `tile-built icon-${building.item.id}` : '',
+                  building && questTimes(building.item.id) !== null ? `tile-level-${buildingLevel(questTimes(building.item.id) ?? 0).level}` : '',
                   building && building === selected ? 'tile-selected' : '',
                 ]
                   .filter(Boolean)
@@ -162,6 +188,11 @@ function KingdomMap({ hero, today, onVisitMerchant, onCollectFood }: KingdomProp
                     onClick={() => setSelected(building)}
                   >
                     <ItemSprite itemId={building.item.id} className="tile-sprite" />
+                    {questTimes(building.item.id) !== null && (
+                      <span className="tile-level" aria-hidden="true">
+                        {buildingLevel(questTimes(building.item.id) ?? 0).level}
+                      </span>
+                    )}
                   </button>
                 ) : (
                   <div key={key} role="gridcell" className={tileClass} aria-label={key === '3,6' ? 'Gate' : 'Empty land'}>
@@ -198,7 +229,10 @@ function KingdomMap({ hero, today, onVisitMerchant, onCollectFood }: KingdomProp
           {selected && 'item' in selected ? (
             <>
               <strong>{selected.item.name}</strong>: {selected.item.description}
-              <span className="kingdom-bonus">Bonus: {buildingBonuses(selected.item).join('. ') || 'none, this one is just for show'}.</span>
+              <span className="kingdom-bonus">
+                Bonus: {buildingBonuses(selected.item, questTimes(selected.item.id) ?? 0).join('. ') || 'none, this one is just for show'}.
+              </span>
+              {questTimes(selected.item.id) !== null && <span className="kingdom-bonus">{levelNote(questTimes(selected.item.id) ?? 0)}</span>}
             </>
           ) : (
             'Tap a building to inspect it.'

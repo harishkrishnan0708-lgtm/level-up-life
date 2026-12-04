@@ -10,6 +10,7 @@ import Emblem from './Emblem'
 import { FINALE_CHAPTER, applyFinale, finaleEnding } from './finale'
 import { companionAt, levelProgress, rankName, toLocalDay, toggleQuest, type Quest } from './game'
 import HeroMenu from './HeroMenu'
+import ItemSprite from './ItemSprite'
 import Kingdom from './Kingdom'
 import Menagerie from './Menagerie'
 import PetIcon from './PetIcon'
@@ -46,7 +47,7 @@ import QuestPlanner from './QuestPlanner'
 import GuideCard from './GuideCard'
 import { GUIDE_STEPS, guideDone, markGuideDone } from './guide'
 import StreakFlame from './StreakFlame'
-import { claimMilestone, currentStreak, milestoneReached } from './streak'
+import { claimMilestone, currentStreak, milestoneReached, timesDone } from './streak'
 import BackupControls from './BackupControls'
 import { availableActions, chooseEventOption, eventChoices, startSiege, takeAction, tossCoin, type CoinFace, type Siege } from './siege'
 import Shop from './Shop'
@@ -113,6 +114,7 @@ type Celebration =
   | { kind: 'hatch'; pet: Pet; following: boolean }
   | { kind: 'streak'; days: number; coins: number }
   | { kind: 'achievements'; achievements: Achievement[] }
+  | { kind: 'building'; itemId: string; level: number; coins: number; questName: string }
 
 const CELEBRATION_SOUNDS: Record<Celebration['kind'], SoundName> = {
   level: 'levelUp',
@@ -120,6 +122,7 @@ const CELEBRATION_SOUNDS: Record<Celebration['kind'], SoundName> = {
   hatch: 'hatch',
   streak: 'streak',
   achievements: 'achievement',
+  building: 'levelUp',
 }
 
 const OUTCOME_SOUNDS: Record<NonNullable<Siege['outcome']>['kind'], SoundName> = { victory: 'victory', defeat: 'defeat', stalemate: 'stalemate' }
@@ -241,7 +244,11 @@ function App() {
     const wasDone = current.game.completedQuestIds.includes(quest.id)
     playSound(wasDone ? 'questUndone' : 'questDone')
     const multiplier = xpMultiplier(current.holdings, toLocalDay(new Date())) * petXpMultiplier(current.pets, quest.category)
-    const buildingCoins = questBuildingBonus(current.holdings, quest.id)?.coins ?? 0
+    // A building grows with its quest, so this time counts toward its level, and may raise it.
+    const timesBefore = timesDone(current.streak, current.game, quest.id)
+    const buildingBefore = questBuildingBonus(current.holdings, quest.id, timesBefore)
+    const buildingAfter = questBuildingBonus(current.holdings, quest.id, timesBefore + 1)
+    const buildingCoins = buildingAfter?.coins ?? 0
     let updatedGame = toggleQuest(current.game, quest.id, current.heroClass, multiplier, allQuests(current.plan), buildingCoins)
     // Reaching a streak milestone pays out once per streak.
     const streakBefore = currentStreak(current.streak, current.game, current.plan)
@@ -269,6 +276,9 @@ function App() {
     showToast(wasDone ? `Undone: −${xp} XP · −${undoneCoins} coins` : `+${xp} XP · +${quest.coins + buildingCoins} coins`)
 
     const newCelebrations: Celebration[] = []
+    if (!wasDone && buildingBefore && buildingAfter && buildingAfter.level > buildingBefore.level) {
+      newCelebrations.push({ kind: 'building', itemId: buildingAfter.building.id, level: buildingAfter.level, coins: buildingAfter.coins, questName: quest.name })
+    }
     if (milestone) {
       newCelebrations.push({ kind: 'streak', days: milestone.days, coins: milestone.coins })
     }
@@ -815,6 +825,22 @@ function App() {
               </p>
               <button type="button" className="button-primary full" onClick={dismissCelebration}>
                 Keep it burning
+              </button>
+            </div>
+          )}
+          {celebrations[0].kind === 'building' && (
+            <div className="celebration-card">
+              <Emblem tone="ember" className="celebration-emblem">
+                <ItemSprite itemId={celebrations[0].itemId} />
+              </Emblem>
+              <h2 id="celebration-title">
+                {shopItem(celebrations[0].itemId)?.name} reached level {celebrations[0].level}!
+              </h2>
+              <p>
+                Every “{celebrations[0].questName}” built it up. It now pays <strong>+{celebrations[0].coins} coins</strong> each time you do it.
+              </p>
+              <button type="button" className="button-primary full" onClick={dismissCelebration}>
+                Admire it
               </button>
             </div>
           )}

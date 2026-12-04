@@ -755,6 +755,12 @@
   height: 1.9em;
 }
 
+.celebration-emblem .item-sprite {
+  display: block;
+  width: 1.8em;
+  height: 1.8em;
+}
+
 /* The first-time tour */
 
 .guide-shade {

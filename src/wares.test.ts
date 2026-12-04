@@ -216,6 +216,15 @@ describe('building bonuses', () => {
     expect(buildingBonuses(shopItem('pine')!)).toEqual([])
   })
 
+  it('grows a building a level, and its bonus a coin, after its quest is done 10 times, and again after 30', () => {
+    expect(questBuildingBonus(withForge, 'lift', 9)).toMatchObject({ level: 1, coins: 2 })
+    expect(questBuildingBonus(withForge, 'lift', 10)).toMatchObject({ level: 2, coins: 3 })
+    expect(questBuildingBonus(withForge, 'lift', 29)).toMatchObject({ level: 2, coins: 3 })
+    expect(questBuildingBonus(withForge, 'lift', 30)).toMatchObject({ level: 3, coins: 4 })
+    expect(questBuildingBonus(withForge, 'lift', 500)).toMatchObject({ level: 3, coins: 4 })
+    expect(buildingBonuses(shopItem('forge')!, 12)[0]).toBe('+3 coins each time you finish “Lift at the gym”')
+  })
+
   it('gives every default quest a building', () => {
     for (const quest of QUESTS) {
       const anyBuilding = SHOP_ITEMS.filter((item) => item.tiles).reduce((holdings, item) => ({ ...holdings, buildings: { ...holdings.buildings, [item.id]: 1 } }), newHoldings('2026-11-03'))

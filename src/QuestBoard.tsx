@@ -5,7 +5,7 @@ import { displayName, raceAndClass, type Hero } from './hero'
 import { petById, petXpMultiplier, type EggRules } from './pets'
 import Portrait from './Portrait'
 import { WEEK, questNote, questsOn, weekdayOf } from './questPlan'
-import { currentStreak, questsNeeded } from './streak'
+import { currentStreak, questsNeeded, timesDone } from './streak'
 import StreakFlame from './StreakFlame'
 import { questBuildingBonus } from './wares'
 
@@ -152,7 +152,7 @@ function QuestBoard({ hero, potionMultiplier, eggRules, onQuestTap, onOpenPets, 
               const done = game.completedQuestIds.includes(quest.id)
               const bonus = hasClassBonus(quest, hero.heroClass)
               const petMultiplier = petXpMultiplier(pets, quest.category)
-              const buildingBonus = questBuildingBonus(hero.holdings, quest.id)
+              const buildingBonus = questBuildingBonus(hero.holdings, quest.id, timesDone(hero.streak, game, quest.id) + (done ? 0 : 1))
               const xp = Math.round(questXp(quest, hero.heroClass) * potionMultiplier * petMultiplier)
               const note = questNote(hero.plan, quest.id, weekdayOf(game.day))
               return (

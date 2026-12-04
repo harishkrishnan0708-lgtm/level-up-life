@@ -3,7 +3,8 @@ import { finaleEnding } from './finale'
 import { levelProgress, rankName } from './game'
 import type { Hero } from './hero'
 import type { StoryState } from './story'
-import { buildingBonuses, checkPurchase, maxOwned, ownedCount, stockLeft, type PurchaseCheck, type ShopCategory, type ShopItem } from './wares'
+import { timesDone } from './streak'
+import { buildingBonuses, buildingQuest, checkPurchase, maxOwned, ownedCount, stockLeft, type PurchaseCheck, type ShopCategory, type ShopItem } from './wares'
 
 /** The chapter where Wick is unmasked; it ends with him blowing out his lantern and leaving his stall empty. */
 const REVEAL_CHAPTER = 'the-moths-name'
@@ -46,7 +47,8 @@ const rankOf = (hero: Hero) => rankName(levelProgress(hero.game.totalXp).level)
 
 /** The parts of an item's pitch that are facts, the same whoever is selling. */
 function itemFacts(item: ShopItem, hero: Hero): { bonus: string; owned: number } {
-  const bonuses = buildingBonuses(item)
+  const quest = buildingQuest(item.id)
+  const bonuses = buildingBonuses(item, quest ? timesDone(hero.streak, hero.game, quest) : 0)
   return {
     bonus: bonuses.length > 0 ? ` Bonus: ${bonuses.join('. ')}.` : '',
     owned: ownedCount(hero.holdings, item),

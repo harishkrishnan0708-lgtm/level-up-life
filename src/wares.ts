@@ -512,18 +512,50 @@ const BUILDING_WAR_PERKS: Readonly<Record<string, string>> = {
   keep: '20 more soldiers in every siege',
 }
 
-/** The building that rewards a quest, if the hero owns one, and the coins it adds. */
-export function questBuildingBonus(holdings: Holdings, questId: string): { building: ShopItem; coins: number } | null {
-  const building = SHOP_ITEMS.find((item) => BUILDING_QUESTS[item.id] === questId)
-  return building && ownedCount(holdings, building) > 0 ? { building, coins: BUILDING_QUEST_COINS } : null
+/** The quest a building rewards, if any. */
+export function buildingQuest(itemId: string): string | undefined {
+  return BUILDING_QUESTS[itemId]
 }
 
-/** Everything a building does for its owner, in plain words; empty for one that's only for show. */
-export function buildingBonuses(item: ShopItem): string[] {
+export interface BuildingLevel {
+  level: number
+  /** How many times the building's quest must have been done, ever, to reach this level. */
+  at: number
+  /** The coins the building adds each time its quest is done, at this level. */
+  coins: number
+}
+
+/** A building grows with its quest: every level, from doing the habit it stands for, pays a coin more. */
+export const BUILDING_LEVELS: readonly BuildingLevel[] = [
+  { level: 1, at: 0, coins: BUILDING_QUEST_COINS },
+  { level: 2, at: 10, coins: BUILDING_QUEST_COINS + 1 },
+  { level: 3, at: 30, coins: BUILDING_QUEST_COINS + 2 },
+]
+
+/** A building's level after its quest has been done this many times in all. */
+export function buildingLevel(questTimes: number): BuildingLevel {
+  return [...BUILDING_LEVELS].reverse().find(({ at }) => questTimes >= at) ?? BUILDING_LEVELS[0]
+}
+
+/**
+ * The building that rewards a quest, if the hero owns one, and the coins it adds, at the level it reaches once the
+ * quest has been done `questTimes` times in all (counting this time).
+ */
+export function questBuildingBonus(holdings: Holdings, questId: string, questTimes = 0): { building: ShopItem; coins: number; level: number } | null {
+  const building = SHOP_ITEMS.find((item) => BUILDING_QUESTS[item.id] === questId)
+  if (!building || ownedCount(holdings, building) === 0) {
+    return null
+  }
+  const { coins, level } = buildingLevel(questTimes)
+  return { building, coins, level }
+}
+
+/** Everything a building does for its owner, in plain words, at its level; empty for one that's only for show. */
+export function buildingBonuses(item: ShopItem, questTimes = 0): string[] {
   const quest = QUESTS.find(({ id }) => id === BUILDING_QUESTS[item.id])
   const perk = BUILDING_WAR_PERKS[item.id]
   return [
-    ...(quest ? [`+${BUILDING_QUEST_COINS} coins each time you finish “${quest.name}”`, 'Makes 1 food each day you keep your streak'] : []),
+    ...(quest ? [`+${buildingLevel(questTimes).coins} coins each time you finish “${quest.name}”`, 'Makes 1 food each day you keep your streak'] : []),
     ...(perk ? [perk] : []),
   ]
 }

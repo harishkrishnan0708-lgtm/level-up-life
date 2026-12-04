@@ -173,3 +173,47 @@
     animation: none;
   }
 }
+
+/* A building's level, grown from doing its quest: a number in the corner, and a frame that grows richer. */
+.tile-built {
+  position: relative;
+}
+
+.tile-level {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  min-width: 14px;
+  padding: 0 2px;
+  background: #2a1e14;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 14px;
+  text-align: center;
+}
+
+.tile-level-2 {
+  box-shadow: inset 0 0 0 2px #a8a8b0;
+}
+
+.tile-level-2 .tile-level {
+  color: #e8e8f0;
+}
+
+.tile-level-3 {
+  background: rgb(120 90 40 / 0.5);
+  box-shadow:
+    inset 0 0 0 2px var(--ember),
+    0 0 8px rgb(224 164 58 / 0.5);
+}
+
+.tile-level-3 .tile-level {
+  background: var(--ember);
+  color: #2a1e14;
+}
+
+/* Selecting a building shows on top of its level frame. */
+.tile-built.tile-selected {
+  outline: 2px solid #fff4d0;
+  outline-offset: -5px;
+}
