@@ -1,0 +1,165 @@
+/* The rhythm game: a full-screen layer over the app, like the Chronicle. */
+.rhythm {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(ellipse at 50% 30%, #2a1838, #0b0710 70%);
+  color: var(--text);
+}
+
+.rhythm-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+}
+
+.rhythm-header h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.rhythm-panel {
+  display: grid;
+  gap: 12px;
+  width: min(100% - 32px, 440px);
+  margin: auto;
+  text-align: center;
+}
+
+.rhythm-panel p {
+  margin: 0;
+}
+
+.rhythm-pick {
+  position: relative;
+  cursor: pointer;
+}
+
+/* The real file input is invisible but covers its label, so tapping anywhere on the button opens the picker. */
+.rhythm-pick input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.rhythm-hint {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.rhythm-problem {
+  color: #ff8a8a;
+}
+
+.rhythm-listening {
+  font-family: var(--heading-font);
+  font-size: 18px;
+  animation: rhythm-pulse 1s ease-in-out infinite alternate;
+}
+
+@keyframes rhythm-pulse {
+  to {
+    opacity: 0.4;
+  }
+}
+
+.rhythm-song {
+  font-family: var(--heading-font);
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+
+.rhythm-difficulties {
+  display: grid;
+  gap: 8px;
+}
+
+.rhythm-play {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.rhythm-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* Taps go to the game, not to scrolling or zooming. */
+  touch-action: none;
+  user-select: none;
+}
+
+.rhythm-quit {
+  position: absolute;
+  top: 8px;
+  left: 12px;
+}
+
+.rhythm-grade {
+  font-family: var(--heading-font);
+  font-size: 56px;
+  color: var(--ember);
+}
+
+.rhythm-score {
+  font-family: var(--heading-font);
+  font-size: 26px;
+}
+
+.rhythm-cleared {
+  color: #9ee08a;
+}
+
+/* The songs saved on this device */
+.rhythm-library-title {
+  margin: 0;
+  font-size: 18px;
+  text-align: left;
+}
+
+.rhythm-library {
+  display: grid;
+  gap: 6px;
+  max-height: 46vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.rhythm-library li {
+  display: flex;
+  gap: 6px;
+}
+
+.rhythm-library-song {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 2px solid #4a3060;
+  background: rgb(60 36 80 / 0.6);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.rhythm-library-name {
+  overflow: hidden;
+  font-family: var(--heading-font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rhythm-library-remove {
+  width: 44px;
+  border: 2px solid #4a3060;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}

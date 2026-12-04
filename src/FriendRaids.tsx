@@ -4,14 +4,13 @@ import type { Player } from './online'
 import { TradeList, TradeOffer, type ChangeInventory } from './FriendTrades'
 import { describeRaidOnYou, normalizeRaidCode, rivalFromKingdom, snapshotOf, type KingdomSnapshot, type RaidReport } from './pvp'
 import { addItem, giverSettlement, itemName, type Trade } from './trades'
-import { WAR_UNLOCK_LEVEL, type RaidReadiness } from './raids'
+import type { RaidReadiness } from './raids'
 
 type Online = typeof import('./online')
 
 interface FriendRaidsProps {
   hero: Hero
-  /** Null while the War is still locked: the player can share their code and be raided, but can't march yet. */
-  readiness: RaidReadiness | null
+  readiness: RaidReadiness
   onRaid: (ownerUid: string, kingdom: KingdomSnapshot) => void
   onInventory: ChangeInventory
 }
@@ -260,7 +259,7 @@ function FriendRaids({ hero, readiness, onRaid, onInventory }: FriendRaidsProps)
   )
 }
 
-function FoundKingdom({ kingdom, ownerUid, readiness, onRaid }: { kingdom: KingdomSnapshot; ownerUid: string; readiness: RaidReadiness | null; onRaid: () => void }) {
+function FoundKingdom({ kingdom, ownerUid, readiness, onRaid }: { kingdom: KingdomSnapshot; ownerUid: string; readiness: RaidReadiness; onRaid: () => void }) {
   const castle = rivalFromKingdom(kingdom, ownerUid)
   return (
     <div className="rival-card friend-kingdom">
@@ -277,11 +276,7 @@ function FoundKingdom({ kingdom, ownerUid, readiness, onRaid }: { kingdom: Kingd
       </button>
       {readiness !== 'ready' && (
         <p className="friend-hint">
-          {readiness === null
-            ? `You can raid friends once the War opens at level ${WAR_UNLOCK_LEVEL}.`
-            : readiness === 'already-raided'
-              ? 'Your army already marched today.'
-              : 'Finish today’s quests to march.'}
+          {readiness === 'already-raided' ? 'Your army already marched today.' : 'Finish today’s quests to march.'}
         </p>
       )}
     </div>

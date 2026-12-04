@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState } from 'react'
 import Chronicle from './Chronicle'
 import FriendRaids from './FriendRaids'
 import type { ChangeInventory } from './FriendTrades'
@@ -10,7 +10,7 @@ import { paintCrest } from './crestSprites'
 import { questsOn } from './questPlan'
 import type { Hero } from './hero'
 import PixelArt from './PixelArt'
-import { PRACTICE_RIVAL, WAR_UNLOCK_LEVEL, mightBreakdown, raidReadiness, rivalsInPlay, scoutAccuracy, startingEngines, totalMight, warUnlockProgress, warUnlocked, type Rival } from './raids'
+import { PRACTICE_RIVAL, mightBreakdown, raidReadiness, rivalsInPlay, scoutAccuracy, startingEngines, totalMight, type Rival } from './raids'
 import { spoilsClue } from './clues'
 import { COACHES, coachAdvice, coachFor, type Coach } from './coach'
 import { NUMBERS_GUIDE, ORDER_GUIDE, PHASE_GUIDE, orderTabs, type OrderCategory } from './orderGuide'
@@ -31,42 +31,6 @@ function CrestSprite({ rivalId }: { rivalId: string }) {
 }
 
 /** What a new hero sees on the War tab before it opens: what's coming, and how close they are. */
-interface WarLockedProps {
-  hero: Hero
-  onRaidFriend: (ownerUid: string, kingdom: KingdomSnapshot) => void
-  onInventory: ChangeInventory
-  /** The Prologue, readable from the very first day. */
-  story: ReactNode
-}
-
-function WarLocked({ hero, onRaidFriend, onInventory, story }: WarLockedProps) {
-  const { earned, needed } = warUnlockProgress(hero.game)
-  return (
-    <div className="war">
-      <header className="war-header">
-        <h2>The War</h2>
-        <p className="war-record">Opens at level {WAR_UNLOCK_LEVEL}</p>
-      </header>
-      <section className="coach-card">
-        <p className="coach-name">{COACHES.holt.name}</p>
-        <p className="coach-tip">
-          “Not yet, recruit. An army follows a leader who keeps their own habits first. Do your quests for a day or two, and when you
-          reach level {WAR_UNLOCK_LEVEL} I’ll show you how to take a castle. That’s where your story begins.”
-        </p>
-      </section>
-      <section className="war-unlock">
-        <div className="xp-bar" role="progressbar" aria-label={`XP toward level ${WAR_UNLOCK_LEVEL}`} aria-valuemin={0} aria-valuemax={needed} aria-valuenow={earned}>
-          <div className="xp-fill" style={{ width: `${(earned / needed) * 100}%` }} />
-        </div>
-        <p className="xp-label">
-          {earned} / {needed} XP · {needed - earned} XP to go
-        </p>
-      </section>
-      {story}
-      <FriendRaids hero={hero} readiness={null} onRaid={onRaidFriend} onInventory={onInventory} />
-    </div>
-  )
-}
 
 const OUTCOME_TITLES = { victory: 'Victory!', defeat: 'Defeat', stalemate: 'Withdrawn' } as const
 
@@ -113,17 +77,6 @@ function War({
   const accuracy = scoutAccuracy(hero.holdings)
   const engines = startingEngines(hero.holdings)
   const coach = coachFor(hero.story)
-
-  if (!warUnlocked(hero.game, hero.war)) {
-    return (
-      <WarLocked
-        hero={hero}
-        onRaidFriend={onRaidFriend}
-        onInventory={onInventory}
-        story={<Chronicle hero={hero} onChoose={onStoryChoice} onFinish={onChapterRead} onRetakeFort={onStartPractice} onChooseOrigin={onChooseOrigin} prologueOnly />}
-      />
-    )
-  }
 
   if (hero.war.activeSiege) {
     return (

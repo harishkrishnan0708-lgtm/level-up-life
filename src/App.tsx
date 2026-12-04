@@ -35,7 +35,6 @@ import {
   scoutAccuracy,
   startingEngines,
   totalMight,
-  warUnlocked,
   type Rival,
   type WarRecord,
 } from './raids'
@@ -44,6 +43,7 @@ import TabBackdrop from './TabBackdrop'
 import Journal from './Journal'
 import { allQuests, isPerfectDay, type QuestPlan } from './questPlan'
 import QuestPlanner from './QuestPlanner'
+import RhythmGame from './RhythmGame'
 import { syncReminderProgress, type DayProgress } from './reminders'
 import GuideCard from './GuideCard'
 import { GUIDE_STEPS, guideDone, markGuideDone } from './guide'
@@ -110,7 +110,7 @@ interface RewardToast {
 }
 
 type Celebration =
-  | { kind: 'level'; level: number; companionGrewInto: string | null; warOpened: boolean }
+  | { kind: 'level'; level: number; companionGrewInto: string | null }
   | { kind: 'egg'; egg: Egg; warmthNeeded: number }
   | { kind: 'hatch'; pet: Pet; following: boolean }
   | { kind: 'streak'; days: number; coins: number }
@@ -150,6 +150,7 @@ function App() {
   const [testLuck, setTestLuck] = useState(readTestLuck)
   const eggRules = testLuck ? TEST_LUCK_RULES : NORMAL_RULES
   const [toast, setToast] = useState<RewardToast | null>(null)
+  const [playingRhythm, setPlayingRhythm] = useState(false)
   const [soundOff, setSoundOff] = useState(isMuted)
   // The first-time tour, shown once per phone; null once it's done or skipped.
   const [guideStep, setGuideStep] = useState<number | null>(() => (guideDone(window.localStorage) ? null : 0))
@@ -303,7 +304,6 @@ function App() {
         kind: 'level',
         level: newLevel,
         companionGrewInto: newCompanion === oldCompanion ? null : newCompanion,
-        warOpened: !warUnlocked(current.game, current.war) && warUnlocked(updatedGame, current.war),
       })
     }
     for (const pet of petOutcome.hatched) {
@@ -706,6 +706,7 @@ function App() {
           onOpenPets={() => showTab('pets')}
           onPlanWeek={() => showScreen({ kind: 'plan' })}
           onOpenWeek={() => showScreen({ kind: 'week' })}
+          onPlayRhythm={() => setPlayingRhythm(true)}
           today={today}
         />
       )}
@@ -807,6 +808,10 @@ function App() {
         </div>
       )}
 
+      {playingRhythm && (
+        <RhythmGame onClose={() => setPlayingRhythm(false)} onCleared={(difficulty) => showToast(`Song cleared on ${difficulty}!`)} />
+      )}
+
       {celebrations[0] && (
         <div className="overlay celebration" role="dialog" aria-modal="true" aria-labelledby="celebration-title">
           {celebrations[0].kind === 'level' && (
@@ -821,7 +826,6 @@ function App() {
               {celebrations[0].companionGrewInto && (
                 <p className="celebration-companion">Your companion grew into a {celebrations[0].companionGrewInto}!</p>
               )}
-              {celebrations[0].warOpened && <p className="celebration-companion">The War is open! Visit the War tab to take your first castle.</p>}
               <button type="button" className="button-primary full" onClick={dismissCelebration}>
                 Onward
               </button>

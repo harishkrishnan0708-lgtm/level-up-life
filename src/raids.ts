@@ -1,5 +1,5 @@
 import { DEV_MODE } from './devMode'
-import { levelProgress, xpNeededForLevel, type GameState } from './game'
+import { levelProgress, type GameState } from './game'
 import { isPerfectDay, newQuestPlan, type QuestPlan } from './questPlan'
 import { petById, type PetRarity, type PetState } from './pets'
 import type { Siege } from './siege'
@@ -316,25 +316,6 @@ export function newWarRecord(): WarRecord {
 /** The rivals the story has reached, given the chapters read so far. */
 export function rivalsInPlay(chaptersRead: readonly string[]): Rival[] {
   return RIVALS.filter((rival) => !rival.appearsAfter || chaptersRead.includes(rival.appearsAfter))
-}
-
-/** The level the War opens at, so new players get used to their quests before they lead an army. */
-export const WAR_UNLOCK_LEVEL = 3
-
-/** Total XP a hero needs for the War to open. */
-const WAR_UNLOCK_XP = Array.from({ length: WAR_UNLOCK_LEVEL - 1 }, (_, index) => xpNeededForLevel(index + 1)).reduce((total, xp) => total + xp, 0)
-
-/**
- * Whether the War tab is open to the hero. Heroes who had already started training or fought before the War was locked
- * keep it, so nobody loses access they had.
- */
-export function warUnlocked(game: GameState, war: WarRecord): boolean {
-  return levelProgress(game.totalXp).level >= WAR_UNLOCK_LEVEL || war.trainingDone || war.activeSiege !== null || war.beaten.length > 0
-}
-
-/** How far the hero is toward opening the War, in XP. */
-export function warUnlockProgress(game: GameState): { earned: number; needed: number } {
-  return { earned: Math.min(Math.max(0, game.totalXp), WAR_UNLOCK_XP), needed: WAR_UNLOCK_XP }
 }
 
 /** Notes a rival as beaten, once. */

@@ -28,10 +28,11 @@ interface QuestBoardProps {
   onOpenPets: () => void
   onPlanWeek: () => void
   onOpenWeek: () => void
+  onPlayRhythm: () => void
   today: string
 }
 
-function QuestBoard({ hero, potionMultiplier, eggRules, onQuestTap, onOpenPets, onPlanWeek, onOpenWeek, today }: QuestBoardProps) {
+function QuestBoard({ hero, potionMultiplier, eggRules, onQuestTap, onOpenPets, onPlanWeek, onOpenWeek, onPlayRhythm, today }: QuestBoardProps) {
   const { game, pets } = hero
   const progress = levelProgress(game.totalXp)
   const classInfo = heroClassInfo(hero.heroClass)
@@ -193,6 +194,14 @@ function QuestBoard({ hero, potionMultiplier, eggRules, onQuestTap, onOpenPets, 
           Edit your week and quests
         </button>
       )}
+
+      <section className="rhythm-card" aria-labelledby="rhythm-card-title">
+        <h3 id="rhythm-card-title">Rhythm training</h3>
+        <p>Play a song from your phone as a rhythm game, its chart made from the beat.</p>
+        <button type="button" className="button-primary small" onClick={onPlayRhythm}>
+          Play a song
+        </button>
+      </section>
 
       <aside className="rumour" aria-label="Tavern rumour">
         <p className="rumour-label">Overheard at the tavern</p>
