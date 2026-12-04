@@ -66,13 +66,38 @@ export async function turnOnReminder(time: string, progress: DayProgress): Promi
   if (!uid) {
     return 'Sign in with Google first, so the reminder knows where to find you.'
   }
-  const registration = await navigator.serviceWorker.ready
-  const subscription =
-    (await registration.pushManager.getSubscription()) ??
-    (await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_PUBLIC_KEY) }))
-  await online.saveReminder(uid, { time, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, ...progress }, subscription.toJSON())
+  let subscription: PushSubscription
+  try {
+    const registration = await navigator.serviceWorker.ready
+    subscription =
+      (await registration.pushManager.getSubscription()) ??
+      (await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_PUBLIC_KEY) }))
+  } catch (error) {
+    return `Your phone wouldn’t set up notifications for this app (${reasonOf(error)}).`
+  }
+  try {
+    await online.saveReminder(uid, { time, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, ...progress }, subscription.toJSON())
+  } catch (error) {
+    return reasonOf(error) === 'permission-denied'
+      ? 'The server refused to save the reminder: its database rules need updating in the Firebase console.'
+      : `Couldn’t save the reminder to the server (${reasonOf(error)}). Check your connection and try again.`
+  }
   window.localStorage.setItem(SETTINGS_KEY, time)
   return null
+}
+
+/** A short, safe description of what went wrong, for the message the player sees: an error's code or name. */
+function reasonOf(error: unknown): string {
+  if (error && typeof error === 'object') {
+    const { code, name } = error as { code?: unknown; name?: unknown }
+    if (typeof code === 'string') {
+      return code.replace(/^firestore\//, '')
+    }
+    if (typeof name === 'string') {
+      return name
+    }
+  }
+  return 'unknown error'
 }
 
 export async function turnOffReminder(): Promise<void> {
