@@ -1,9 +1,13 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import './Kingdom.css'
 import HeroRoom from './HeroRoom'
 import ItemSprite from './ItemSprite'
 import type { Hero } from './hero'
-import { FOOD_STORE_LIMIT, KINGDOM_SIZE, KINGDOM_TILE_COUNT, buildingBonuses, foodReady, placedBuildings, type PlacedBuilding } from './wares'
+import { paintTownsperson } from './marketPixels'
+import PixelArt from './PixelArt'
+import { currentStreak } from './streak'
+import { villageNote, villagerRoute, villagersFor, type Villager } from './villagers'
+import { FOOD_STORE_LIMIT, KINGDOM_SIZE, KINGDOM_TILE_COUNT, buildingBonuses, foodReady, placedBuildings, seededRandom, type PlacedBuilding } from './wares'
 
 /** The road from the gate to the keep; never built on. */
 const ROAD_TILES = new Set(['3,6', '3,4', '3,2'])
@@ -50,9 +54,64 @@ function Kingdom(props: KingdomProps) {
   )
 }
 
+/** Where a tile's centre is on the map, as percentages across and down. */
+const tileCentre = (column: number, row: number) => [((column + 0.5) / KINGDOM_SIZE) * 100, ((row + 0.5) / KINGDOM_SIZE) * 100] as const
+
+/** How long a villager takes to walk from one stop on their loop to the next, in milliseconds. */
+const STEP_MS = 4200
+
+/** One villager, walking their loop round the kingdom; tap them to hear what they have to say. */
+function WalkingVillager({ villager, builtTiles, onTap }: { villager: Villager; builtTiles: ReadonlySet<string>; onTap: () => void }) {
+  const element = useRef<HTMLButtonElement>(null)
+  const sprite = useMemo(() => paintTownsperson({ extra: villager.extra, cloak: villager.cloak }, 'day'), [villager])
+  const route = useMemo(() => villagerRoute(villager, builtTiles), [villager, builtTiles])
+  const [startX, startY] = tileCentre(...route[0])
+
+  useEffect(() => {
+    const walker = element.current
+    if (!walker || route.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return
+    }
+    // Walk each leg, pausing a moment at every stop, then round again to the first.
+    const loop = [...route, route[0]]
+    const keyframes = loop.flatMap(([column, row], index) => {
+      const [x, y] = tileCentre(column, row)
+      const at = index / (loop.length - 1)
+      const pause = index < loop.length - 1 ? 0.25 / (loop.length - 1) : 0
+      return [
+        { left: `${x}%`, top: `${y}%`, offset: at },
+        ...(pause ? [{ left: `${x}%`, top: `${y}%`, offset: at + pause }] : []),
+      ]
+    })
+    const animation = walker.animate(keyframes, {
+      duration: STEP_MS * (loop.length - 1),
+      iterations: Infinity,
+      // Each villager starts somewhere along their loop, so they don't all set off together.
+      delay: -seededRandom(villager.id) * STEP_MS * (loop.length - 1),
+    })
+    return () => animation.cancel()
+  }, [route, villager])
+
+  return (
+    <button
+      ref={element}
+      type="button"
+      className="villager"
+      style={{ left: `${startX}%`, top: `${startY}%` }}
+      aria-label={`${villager.name} the ${villager.role}`}
+      onClick={onTap}
+    >
+      <PixelArt grid={sprite} className="villager-sprite" />
+    </button>
+  )
+}
+
 function KingdomMap({ hero, today, onVisitMerchant, onCollectFood }: KingdomProps) {
-  const [selected, setSelected] = useState<PlacedBuilding | null>(null)
+  const [selected, setSelected] = useState<PlacedBuilding | Villager | null>(null)
   const buildings = placedBuildings(hero.holdings)
+  const streakDays = currentStreak(hero.streak, hero.game, hero.plan).days
+  const villagers = villagersFor(streakDays)
+  const builtTiles = useMemo(() => new Set(placedBuildings(hero.holdings).map(({ tile }) => tile.join(','))), [hero.holdings])
   const byTile = new Map(buildings.map((building) => [building.tile.join(','), building]))
   const kingdomValue = buildings.reduce((total, building) => total + building.item.price, 0)
   const food = foodReady(hero.holdings, hero.streak.history, today)
@@ -64,6 +123,7 @@ function KingdomMap({ hero, today, onVisitMerchant, onCollectFood }: KingdomProp
         <p className="kingdom-stats">
           {buildings.length} / {KINGDOM_TILE_COUNT} built · worth {kingdomValue} coins · food {hero.holdings.food} / {FOOD_STORE_LIMIT}
         </p>
+        <p className="village-note">{villageNote(streakDays)}</p>
       </header>
 
       {food > 0 && (
@@ -75,44 +135,58 @@ function KingdomMap({ hero, today, onVisitMerchant, onCollectFood }: KingdomProp
         </div>
       )}
 
-      <div className="kingdom-map" role="grid" aria-label="Kingdom map">
-        {Array.from({ length: KINGDOM_SIZE }, (_, row) => (
-          <div key={row} className="kingdom-row" role="row">
-            {Array.from({ length: KINGDOM_SIZE }, (_, column) => {
-              const key = `${column},${row}`
-              const building = byTile.get(key)
-              const isEdge = row === 0 || column === 0 || row === KINGDOM_SIZE - 1 || column === KINGDOM_SIZE - 1
-              const tileClass = [
-                'tile',
-                isEdge ? 'tile-edge' : '',
-                ROAD_TILES.has(key) ? 'tile-road' : '',
-                building ? `tile-built icon-${building.item.id}` : '',
-                building && building === selected ? 'tile-selected' : '',
-              ]
-                .filter(Boolean)
-                .join(' ')
-              return building ? (
-                <button
-                  key={key}
-                  type="button"
-                  role="gridcell"
-                  className={tileClass}
-                  aria-label={building.item.name}
-                  onClick={() => setSelected(building)}
-                >
-                  <ItemSprite itemId={building.item.id} className="tile-sprite" />
-                </button>
-              ) : (
-                <div key={key} role="gridcell" className={tileClass} aria-label={key === '3,6' ? 'Gate' : 'Empty land'}>
-                  {key === '3,6' && <span className="gate" aria-hidden="true" />}
-                </div>
-              )
-            })}
-          </div>
-        ))}
+      <div className="kingdom-map-area">
+        <div className="kingdom-map" role="grid" aria-label="Kingdom map">
+          {Array.from({ length: KINGDOM_SIZE }, (_, row) => (
+            <div key={row} className="kingdom-row" role="row">
+              {Array.from({ length: KINGDOM_SIZE }, (_, column) => {
+                const key = `${column},${row}`
+                const building = byTile.get(key)
+                const isEdge = row === 0 || column === 0 || row === KINGDOM_SIZE - 1 || column === KINGDOM_SIZE - 1
+                const tileClass = [
+                  'tile',
+                  isEdge ? 'tile-edge' : '',
+                  ROAD_TILES.has(key) ? 'tile-road' : '',
+                  building ? `tile-built icon-${building.item.id}` : '',
+                  building && building === selected ? 'tile-selected' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')
+                return building ? (
+                  <button
+                    key={key}
+                    type="button"
+                    role="gridcell"
+                    className={tileClass}
+                    aria-label={building.item.name}
+                    onClick={() => setSelected(building)}
+                  >
+                    <ItemSprite itemId={building.item.id} className="tile-sprite" />
+                  </button>
+                ) : (
+                  <div key={key} role="gridcell" className={tileClass} aria-label={key === '3,6' ? 'Gate' : 'Empty land'}>
+                    {key === '3,6' && <span className="gate" aria-hidden="true" />}
+                  </div>
+                )
+              })}
+            </div>
+          ))}
+        </div>
+        <div className="villagers">
+          {villagers.map((villager) => (
+            <WalkingVillager key={villager.id} villager={villager} builtTiles={builtTiles} onTap={() => setSelected(villager)} />
+          ))}
+        </div>
       </div>
 
-      {buildings.length === 0 ? (
+      {selected && 'line' in selected ? (
+        <p className="kingdom-caption" aria-live="polite">
+          <strong>
+            {selected.name} the {selected.role}
+          </strong>
+          : “{selected.line}”
+        </p>
+      ) : buildings.length === 0 ? (
         <div className="kingdom-empty">
           <p>Your land is bare. Every quest you finish earns coins; spend them with the merchant to raise your kingdom.</p>
           <button type="button" className="button-primary" onClick={onVisitMerchant}>
@@ -121,7 +195,7 @@ function KingdomMap({ hero, today, onVisitMerchant, onCollectFood }: KingdomProp
         </div>
       ) : (
         <p className="kingdom-caption" aria-live="polite">
-          {selected ? (
+          {selected && 'item' in selected ? (
             <>
               <strong>{selected.item.name}</strong>: {selected.item.description}
               <span className="kingdom-bonus">Bonus: {buildingBonuses(selected.item).join('. ') || 'none, this one is just for show'}.</span>

@@ -123,3 +123,53 @@
   background: var(--surface-raised);
   color: var(--ember);
 }
+
+.village-note {
+  margin: -8px 0 14px;
+  color: var(--ember);
+  font-size: 14px;
+}
+
+/* The map, with villagers walking over it. */
+.kingdom-map-area {
+  position: relative;
+}
+
+/* Laid over the tiles, inside the map's border and padding, so tile centres line up. */
+.villagers {
+  position: absolute;
+  inset: 10px;
+  pointer-events: none;
+}
+
+.villager {
+  position: absolute;
+  width: 7.5%;
+  padding: 0;
+  border: none;
+  background: none;
+  /* Stand on the spot rather than hang from it. */
+  translate: -50% -80%;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.villager-sprite {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 18 / 20;
+  animation: villager-step 0.5s steps(2) infinite;
+}
+
+@keyframes villager-step {
+  50% {
+    transform: translateY(-6%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .villager-sprite {
+    animation: none;
+  }
+}
