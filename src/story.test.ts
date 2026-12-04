@@ -569,14 +569,20 @@ describe('Chapter 11, The Lantern Citadel', () => {
 })
 
 describe('animated moments', () => {
-  it('ends every answer to Morwen on the last night with the hero saying they love her, in a close-up and a kiss', () => {
+  it('ends every answer to the Harvest Fair date on the last night with “I love you”, a close-up, and their own kiss', () => {
     const lastNight = CHAPTERS.find(({ id }) => id === 'the-last-night')!
-    for (const id of ['morwen-love', 'morwen-flowers', 'morwen-safe']) {
+    const flourishes = { morwen: 'moths', brannoc: 'coin', tamsin: 'stars' }
+    const answers = ['morwen-love', 'morwen-flowers', 'morwen-safe', 'brannoc-love', 'brannoc-bet', 'brannoc-coin', 'tamsin-love', 'tamsin-duck', 'tamsin-stay']
+    for (const id of answers) {
+      const who = id.split('-')[0] as keyof typeof flourishes
+      expect(lastNight.choice!.options.find((candidate) => candidate.id === id)!.replies.at(-1)?.flourish, id).toBe(flourishes[who])
+    }
+    for (const id of answers) {
       const option = lastNight.choice!.options.find((candidate) => candidate.id === id)!
       const confession = option.replies.find(({ speaker, shot }) => speaker === 'hero' && shot === 'close-up')
       expect(confession?.text, id).toContain('I love you')
       expect(option.replies.at(-1)?.shot, id).toBe('kiss')
-      expect(option.develops, id).toContainEqual({ who: 'morwen', romance: 3, bond: 1 })
+      expect(option.develops, id).toContainEqual({ who: id.split('-')[0], romance: 3, bond: 1 })
     }
   })
 

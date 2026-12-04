@@ -980,7 +980,10 @@
     transition: none;
   }
 
-  .love-moth {
+  .love-moth,
+  .kiss-coin,
+  .kiss-coin-face,
+  .falling-star {
     animation: none;
   }
 }
@@ -1037,5 +1040,92 @@
 @keyframes walk-step {
   50% {
     transform: translateY(calc(-100% / 46));
+  }
+}
+
+/* Brannoc's coin: it rises between the two faces, spins, and comes to rest standing on its edge. */
+.kiss-coin {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  /* Just above the two faces, once the camera has pushed in. */
+  top: 65%;
+  width: 2.4%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  animation: coin-rise 1.2s ease-out both;
+}
+
+.kiss-coin-face {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff1b8, #e8b84a 45%, #9a6a1c);
+  box-shadow: 0 0 5px 2px rgba(255, 210, 120, 0.7);
+  animation:
+    coin-spin 0.4s steps(4) 8,
+    coin-on-edge 0.3s ease-out 3.2s forwards;
+}
+
+@keyframes coin-rise {
+  from {
+    opacity: 0;
+    translate: -50% 120%;
+  }
+}
+
+@keyframes coin-spin {
+  25% {
+    transform: scaleX(0.5);
+  }
+  50% {
+    transform: scaleX(0.12);
+  }
+  75% {
+    transform: scaleX(0.5);
+  }
+}
+
+@keyframes coin-on-edge {
+  to {
+    transform: scaleX(0.16);
+  }
+}
+
+/* Tamsin's stars: thin streaks of light that cross the sky above the close-up and fade. */
+.kiss-stars {
+  position: absolute;
+  inset: 13% 0 auto;
+  height: 40%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.falling-star {
+  position: absolute;
+  width: 14%;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 250, 225, 0.95));
+  box-shadow: 0 0 4px rgba(255, 245, 210, 0.8);
+  opacity: 0;
+  /* Pointing the way it falls: down and to the left. */
+  rotate: 147deg;
+  animation: star-fall 6s ease-in infinite;
+}
+
+@keyframes star-fall {
+  0% {
+    opacity: 0;
+    translate: 0 0;
+  }
+  4% {
+    opacity: 1;
+  }
+  20%,
+  100% {
+    opacity: 0;
+    /* In units of the stage's size, which is what the letterbox around it measures. */
+    translate: -28cqmin 18cqmin;
   }
 }

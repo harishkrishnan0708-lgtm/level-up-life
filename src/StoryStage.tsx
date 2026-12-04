@@ -21,7 +21,7 @@ import { FIDGET_CHANCE, FIDGETS, IDLE_STANCES, isStanding, nextStance, type Idle
 import { hasStoryFigure, paintStoryFigure, storyFigureAnchors, type PoseBlend } from './storyFigures'
 import { SCENE_LIGHTS, cameraZoom, litFigure, sceneDetail, scenePixelsAcross, type SceneLight } from './sceneLight'
 import { playSound } from './sounds'
-import type { Actor, SceneId, Shot, Speaker, Staging } from './story'
+import type { Actor, Flourish, SceneId, Shot, Speaker, Staging } from './story'
 import {
   CAMPFIRE,
   DUNGEON_LAMPS,
@@ -1322,6 +1322,46 @@ function CirclingMoths() {
   )
 }
 
+/** Brannoc's old coin, flipped without looking: it hangs spinning between the two faces, then lands on its edge. */
+function SpinningCoin() {
+  return (
+    <div className="kiss-coin" aria-hidden="true">
+      <span className="kiss-coin-face" />
+    </div>
+  )
+}
+
+/** Where shooting stars start across the top of the frame, as percentages, and when each falls, in seconds. */
+const FALLING_STARS: readonly (readonly [number, number, number])[] = [
+  [70, 16, 0.6],
+  [42, 20, 2.1],
+  [86, 24, 3.4],
+  [58, 15, 4.8],
+]
+
+/** Stars falling over Tamsin's kiss, one after another, in the sky above the two of them. */
+function FallingStars() {
+  return (
+    <div className="kiss-stars" aria-hidden="true">
+      {FALLING_STARS.map(([left, top, delay]) => (
+        <span key={delay} className="falling-star" style={{ left: `${left}%`, top: `${top}%`, animationDelay: `${delay}s` }} />
+      ))}
+    </div>
+  )
+}
+
+/** The touch that makes a kiss this couple's own, drawn among them as the camera holds on their faces. */
+function KissFlourish({ flourish }: { flourish: Flourish }) {
+  switch (flourish) {
+    case 'moths':
+      return <CirclingMoths />
+    case 'coin':
+      return <SpinningCoin />
+    case 'stars':
+      return null
+  }
+}
+
 /** Plays the confession tune once, as the camera starts to push in. */
 function useMomentMusic(shot: Shot | undefined) {
   const previous = useRef<Shot | undefined>(undefined)
@@ -1382,7 +1422,7 @@ function useStagePresence(scene: SceneId, onStage: readonly Actor[], marks: read
 
 /** The scene a story line plays out in: a setting with a little life in it, and the cast standing in front. */
 function StoryStage({ staging, speaker, hero, cast, typing, heroAge }: StoryStageProps) {
-  const { scene, cast: onStage, shot } = staging
+  const { scene, cast: onStage, shot, flourish } = staging
   const marks = (shot && onStage.length === 2 ? SHOT_MARKS[shot] : STAGE_MARKS[onStage.length]) ?? []
   const { leavers, arrivers, walkedOff, walkedIn } = useStagePresence(scene, onStage, marks)
   useMomentMusic(shot)
@@ -1447,8 +1487,10 @@ function StoryStage({ staging, speaker, hero, cast, typing, heroAge }: StoryStag
             />
           )
         })}
-        {shot === 'kiss' && <CirclingMoths />}
+        {shot === 'kiss' && flourish && <KissFlourish flourish={flourish} />}
       </div>
+      {/* The sky isn't in the close-up's frame, so falling stars are drawn over it rather than in the scene. */}
+      {shot === 'kiss' && flourish === 'stars' && <FallingStars />}
       <div className="cinema-bar top" aria-hidden="true" />
       <div className="cinema-bar bottom" aria-hidden="true" />
     </div>

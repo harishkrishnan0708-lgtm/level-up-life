@@ -15,6 +15,9 @@ export type SceneId = 'fort-yard' | 'fort-cellar' | 'market' | 'keep-hall' | 'ci
  */
 export type Shot = 'close-up' | 'kiss'
 
+/** What makes a kiss their own: Morwen's moths circling, Brannoc's coin spinning in the air, or stars falling for Tamsin. */
+export type Flourish = 'moths' | 'coin' | 'stars'
+
 /** The characters who can stand on stage; the narrator never does. */
 export type Actor = Exclude<Speaker, 'narrator'>
 
@@ -38,6 +41,8 @@ export interface StoryLine {
   when?: When
   /** Plays this line as part of an animated moment; the camera goes back to normal on the next line without one. */
   shot?: Shot
+  /** For a kiss: the touch that makes it this couple's own. */
+  flourish?: Flourish
   /** Stops the scene to let the hero pick what to say back; each answer plays its own lines. */
   ask?: Moment
   /** Only plays if the answers picked so far add up to at least this much warmth, as on a date. */
@@ -234,6 +239,33 @@ const MORWEN_LOVES_YOU_TOO: StoryLine[] = [
     moods: { hero: 'blush', morwen: 'blush' },
     poses: { hero: 'stand', morwen: 'stand' },
     shot: 'kiss',
+    flourish: 'moths',
+  },
+]
+
+/** Brannoc's answer when the hero tells him they love him on the last night: a close-up, a kiss, and his coin. */
+const BRANNOC_LOVES_YOU_TOO: StoryLine[] = [
+  { speaker: 'brannoc', text: '…Twenty years I’ve bet on everything, Captain. Never once bet on that. I love you too. God help me.', pose: 'hand-on-heart', mood: 'crying', shot: 'close-up' },
+  {
+    speaker: 'narrator',
+    text: 'He flips his old coin without looking. It hangs in the air between you, spinning and glinting in the firelight, and he kisses you before it comes down. It lands on its edge.',
+    moods: { hero: 'blush', brannoc: 'blush' },
+    poses: { hero: 'stand', brannoc: 'stand' },
+    shot: 'kiss',
+    flourish: 'coin',
+  },
+]
+
+/** Tamsin's answer when the hero tells her they love her on the last night: a close-up, a kiss, and falling stars. */
+const TAMSIN_LOVES_YOU_TOO: StoryLine[] = [
+  { speaker: 'tamsin', text: 'You should have said it at the fair. …I love you too. Now you have to duck tomorrow. That’s a medical order.', pose: 'hand-on-heart', mood: 'crying', shot: 'close-up' },
+  {
+    speaker: 'narrator',
+    text: 'Above you, the stars she named for everyone she lost are very bright tonight. One falls, then another, as she kisses you, and for once she isn’t counting them.',
+    moods: { hero: 'blush', tamsin: 'blush' },
+    poses: { hero: 'stand', tamsin: 'stand' },
+    shot: 'kiss',
+    flourish: 'stars',
   },
 ]
 
@@ -3190,8 +3222,8 @@ export const CHAPTERS: readonly Chapter[] = [
           outcome: 'On the last night, you told Brannoc you loved him.',
           develops: [{ who: 'brannoc', romance: 3, bond: 1 }],
           replies: [
-            { speaker: 'hero', text: 'I love you, Brannoc. No coin. No odds. Just that.', cast: ['hero', 'brannoc'], pose: 'hand-on-heart', mood: 'blush' },
-            { speaker: 'brannoc', text: '…Twenty years I’ve bet on everything, Captain. Never once bet on that. I love you too. God help me.', pose: 'hand-on-heart', mood: 'crying' },
+            { speaker: 'hero', text: 'I love you, Brannoc. No coin. No odds. Just that.', cast: ['hero', 'brannoc'], pose: 'hand-on-heart', mood: 'blush', shot: 'close-up' },
+            ...BRANNOC_LOVES_YOU_TOO,
           ],
         },
         {
@@ -3199,11 +3231,13 @@ export const CHAPTERS: readonly Chapter[] = [
           label: '“Bet you we both walk out of there.”',
           when: { who: 'brannoc', knows: 'brannoc-fair' },
           effects: { trust: 1 },
-          outcome: 'On the last night, you bet Brannoc you would both walk out of the citadel.',
-          develops: [{ who: 'brannoc', romance: 2, bond: 1 }],
+          outcome: 'On the last night, you bet Brannoc you would both walk out of the citadel, and told him you loved him.',
+          develops: [{ who: 'brannoc', romance: 3, bond: 1 }],
           replies: [
             { speaker: 'hero', text: 'I’ll bet you. Both of us walk out of that citadel tomorrow.', cast: ['hero', 'brannoc'], pose: 'offer', mood: 'smirk' },
             { speaker: 'brannoc', text: 'What are the stakes? …No, don’t tell me. I’ll pay up either way.', pose: 'shrug', mood: 'laughing' },
+            { speaker: 'hero', text: 'The stakes are that I love you, Brannoc. That’s the whole bet.', pose: 'hand-on-heart', mood: 'blush', shot: 'close-up' },
+            ...BRANNOC_LOVES_YOU_TOO,
           ],
         },
         {
@@ -3211,10 +3245,13 @@ export const CHAPTERS: readonly Chapter[] = [
           label: 'Give him back his coin',
           when: { who: 'brannoc', knows: 'brannoc-fair' },
           effects: { mercy: 1 },
-          outcome: 'On the last night, you gave Brannoc back his old coin.',
+          outcome: 'On the last night, you gave Brannoc back his old coin, and told him you loved him.',
+          develops: [{ who: 'brannoc', romance: 3, bond: 1 }],
           replies: [
             { speaker: 'hero', text: 'Keep it with you tomorrow. For luck.', cast: ['hero', 'brannoc'], pose: 'offer', mood: 'happy' },
             { speaker: 'brannoc', text: 'Heads, we win. Tails, we win anyway. That’s how I flip it now, Captain.', pose: 'hand-on-heart', mood: 'happy' },
+            { speaker: 'hero', text: 'Whichever way it lands, Brannoc, I love you.', pose: 'hand-on-heart', mood: 'blush', shot: 'close-up' },
+            ...BRANNOC_LOVES_YOU_TOO,
           ],
         },
         {
@@ -3225,8 +3262,8 @@ export const CHAPTERS: readonly Chapter[] = [
           outcome: 'On the last night, you told Tamsin you loved her.',
           develops: [{ who: 'tamsin', romance: 3, bond: 1 }],
           replies: [
-            { speaker: 'hero', text: 'I love you, Tamsin. I should have said it at the fair.', cast: ['hero', 'tamsin'], pose: 'hand-on-heart', mood: 'blush' },
-            { speaker: 'tamsin', text: 'You should have. …I love you too. Now you have to duck tomorrow. That’s a medical order.', pose: 'hand-on-heart', mood: 'crying' },
+            { speaker: 'hero', text: 'I love you, Tamsin. I should have said it at the fair.', cast: ['hero', 'tamsin'], pose: 'hand-on-heart', mood: 'blush', shot: 'close-up' },
+            ...TAMSIN_LOVES_YOU_TOO,
           ],
         },
         {
@@ -3234,11 +3271,13 @@ export const CHAPTERS: readonly Chapter[] = [
           label: '“I promise I’ll duck.”',
           when: { who: 'tamsin', knows: 'tamsin-fair' },
           effects: { trust: 1 },
-          outcome: 'On the last night, you promised Tamsin you would duck.',
-          develops: [{ who: 'tamsin', romance: 2, bond: 1 }],
+          outcome: 'On the last night, you promised Tamsin you would duck, and told her you loved her.',
+          develops: [{ who: 'tamsin', romance: 3, bond: 1 }],
           replies: [
             { speaker: 'hero', text: 'I’ll duck. Every time. I promise.', cast: ['hero', 'tamsin'], pose: 'salute', mood: 'smirk' },
             { speaker: 'tamsin', text: 'Good. Because I am not naming a star after you. I refuse.', pose: 'arms-crossed', mood: 'laughing' },
+            { speaker: 'hero', text: 'Good. I’d rather stay down here with you. I love you, Tamsin.', pose: 'hand-on-heart', mood: 'blush', shot: 'close-up' },
+            ...TAMSIN_LOVES_YOU_TOO,
           ],
         },
         {
@@ -3246,10 +3285,13 @@ export const CHAPTERS: readonly Chapter[] = [
           label: '“Stay at camp tomorrow, where it’s safe.”',
           when: { who: 'tamsin', knows: 'tamsin-fair' },
           effects: {},
-          outcome: 'On the last night, you asked Tamsin to stay at camp.',
+          outcome: 'On the last night, you asked Tamsin to stay at camp, and told her you loved her.',
+          develops: [{ who: 'tamsin', romance: 3, bond: 1 }],
           replies: [
             { speaker: 'hero', text: 'Stay here tomorrow, with the wounded. Where it’s safe.', cast: ['hero', 'tamsin'], pose: 'talk', mood: 'sad' },
             { speaker: 'tamsin', text: 'The wounded will be up on that crag, so that’s where I’ll be. Nice try.', pose: 'arms-crossed', mood: 'stern' },
+            { speaker: 'hero', text: 'It wasn’t a trick. I asked because I love you, Tamsin.', pose: 'hand-on-heart', mood: 'blush', shot: 'close-up' },
+            ...TAMSIN_LOVES_YOU_TOO,
           ],
         },
         {
@@ -3598,6 +3640,7 @@ export interface Staging {
   moods: Record<Actor, Expression>
   /** The camera shot for this line, if it's part of an animated moment. */
   shot?: Shot
+  flourish?: Flourish
 }
 
 /**
@@ -3619,7 +3662,7 @@ export function stagingAt(lines: readonly StoryLine[], index: number): Staging {
   const speaker = line && line.speaker !== 'narrator' ? line.speaker : null
   const poses = speaker && line.pose ? { ...heldPoses, [speaker]: line.pose } : heldPoses
   const moods = speaker && line.mood ? { ...heldMoods, [speaker]: line.mood } : heldMoods
-  return { scene, cast, poses, moods, shot: line?.shot }
+  return { scene, cast, poses, moods, shot: line?.shot, flourish: line?.flourish }
 }
 
 /** Records a choice; choices are final, so a second one for the same chapter is ignored. */
